@@ -1,0 +1,5073 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'self'; img-src data:">
+<title>推理图谱 2.0</title>
+<style>* {
+  box-sizing: border-box;
+}
+#scope {
+  font: 550 13px var(--font);
+  padding: 0 11px;
+  max-width: 200px;
+  color: var(--accent);
+  background: #f9fbff;
+  border: 1px solid #cddfda;
+  border-radius: 9px;
+  height: 39px;
+  cursor: pointer;
+}
+.focusAction {
+  margin-top: 18px;
+  width: 100%;
+  background: var(--soft);
+  border: 0;
+  color: var(--accent);
+}
+#direction {
+  background: #f2f7f5;
+  color: var(--accent);
+}
+#direction svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 930px) {
+  #commands {
+    gap: 7px;
+  }
+  #commands button {
+    padding: 0 9px;
+  }
+  #scope {
+    max-width: 135px;
+    padding: 0 5px;
+  }
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+#title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#info {
+  font-size: 12px;
+  color: var(--accent);
+  padding: 2px 7px;
+  min-height: 28px;
+  background: transparent;
+  border: 1px solid #c8dcd5;
+  border-radius: 8px;
+}
+#info:hover {
+  background: var(--soft);
+}
+#description {
+  padding: 20px 23px 24px;
+  overflow-wrap: anywhere;
+}
+#description h2 {
+  font-size: 18px;
+  line-height: 1.55;
+}
+#description h3 {
+  font-size: 14px;
+  margin: 20px 0 6px;
+}
+#about {
+  max-height: 80dvh;
+}
+@media (max-width: 960px) {
+  #title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 680px) {
+  .titleRow {
+    gap: 5px;
+    justify-content: space-between;
+  }
+  #info {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+  #title {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 680px) {
+  #commands button {
+    padding: 0 5px;
+    gap: 5px;
+  }
+  #scope {
+    height: 34px;
+    flex: 1.25;
+    max-width: 44%;
+    min-width: 0;
+    font-size: 12px;
+  }
+  #direction {
+    width: 28px;
+    min-height: 28px;
+  }
+  #commands:has(select:not([hidden])) button svg {
+    display: none;
+  }
+  #types {
+    gap: 1px;
+  }
+  #types button {
+    padding: 0 2px;
+    gap: 3px;
+  }
+  #search {
+    min-width: 36px;
+  }
+}
+@media (max-width: 380px) {
+  #types svg {
+    display: none;
+  }
+  .toolbar {
+    padding: 0 7px;
+  }
+  #types button {
+    padding: 0 4px;
+  }
+}
+
+:root {
+  --ink: #152e36;
+  --muted: #5e7478;
+  --accent: #2d51ad;
+  --soft: #eaf0ff;
+  --line: #dfe7e6;
+  --font: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  font-family: var(--font);
+  color: var(--ink);
+  background: #f4f6f9;
+  font-size: 14px;
+}
+.night:root {
+  color-scheme: dark;
+  --ink: #e9f0fb;
+  --muted: #b3c1d4;
+  --accent: #9bbfff;
+  --soft: #243f63;
+  --line: #34465c;
+  background: #0d1623;
+}
+.night
+  :is(
+    #head,
+    .canvasArea,
+    aside,
+    dialog,
+    .zoom,
+    .rail,
+    .brand b,
+    #search,
+    #scope,
+    #overview,
+    .topic,
+    button,
+    input,
+    kbd,
+    #filters,
+    #trustDialog .rail
+  ) {
+  color: var(--ink);
+  background-color: #192638;
+  border-color: var(--line);
+}
+.night :is(.rail, .block, .legendRow, .basisChoice, footer) {
+  border-color: var(--line);
+}
+.night
+  :is(
+    #connection,
+    .small,
+    .keyHint,
+    .copy,
+    .basisNote,
+    .basisHead code,
+    .legendRow p,
+    .topicHead b,
+    .topicHead span,
+    .trustHeading,
+    #hint,
+    #overviewTitle,
+    #basisChoices code,
+    .bridge b,
+    #bridges strong,
+    #types button,
+    #types span,
+    .refId
+  ) {
+  color: var(--muted);
+}
+.night #stage {
+  background-color: #101c2b;
+  background-image: radial-gradient(#293649 0.8px, transparent 0.9px);
+}
+.night
+  :is(
+    #trust,
+    #info,
+    #types [aria-pressed='true'],
+    .assume button[aria-pressed='true'],
+    .topic[aria-current='true'],
+    #applyFilter,
+    .filterGroup button[aria-pressed='true'],
+    #filtersBtn[aria-expanded='true'],
+    .focusAction,
+    .impact,
+    button:hover
+  ) {
+  background: #233f66;
+  color: #cbe2ff;
+  border-color: #5b7eaa;
+}
+.night #trust.assumption,
+.night .warning {
+  background: #463316;
+  color: #ffd082;
+  border-color: #a07335;
+}
+.night #play {
+  background: #395db5;
+  color: white;
+}
+.night :is(.linkRow, #results .linkRow, .assume, .comparison) {
+  background: #223248;
+  color: var(--ink);
+}
+.night :is(.linkRow:hover, #results .linkRow:hover) {
+  background: #314b69;
+}
+.night :is(.comparison h3, .comparison p, .comparison .line, .line b) {
+  color: #d1e4ff;
+}
+.night .comparison b {
+  background: #294466;
+}
+.night #overview {
+  background: #101c2b;
+}
+.night #trustSummary div {
+  background: #243e61;
+  color: #bed9ff;
+}
+.night #trustSummary div:nth-child(2) {
+  background: #3c3522;
+  color: #ffe1ad;
+}
+.night #trustSummary div:nth-child(3) {
+  background: #47331e;
+  color: #ffcc80;
+}
+#head #theme {
+  color: var(--muted);
+  flex: none;
+}
+@media (max-width: 740px) {
+  #head #theme {
+    width: 26px;
+    min-height: 32px;
+    padding: 0;
+  }
+  #head #theme svg {
+    width: 17px;
+  }
+}
+@media (max-width: 415px) {
+  #head .brand b {
+    display: none;
+  }
+  #head #trust svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  body #head {
+    gap: 4px;
+    padding: 0 7px;
+  }
+  #head .brand {
+    font-size: 14px;
+  }
+  #head .mark {
+    width: 23px;
+    height: 23px;
+  }
+}
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  background: white;
+  cursor: pointer;
+  min-height: 35px;
+  border: 1px solid #d9e2e1;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+button:hover {
+  background: #eff6f4;
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button[aria-pressed='true'] {
+  background: var(--soft);
+  color: #1a458c;
+  border-color: #b7c8ef;
+}
+button:focus-visible,
+canvas:focus-visible,
+input:focus-visible {
+  outline: 2px solid #188c76;
+  outline-offset: -2px;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  box-shadow: 0 2px 3px #1530360a;
+}
+button.primary:hover {
+  background: #203d93;
+}
+button.icon {
+  padding: 0;
+  border: 0;
+  width: 32px;
+  min-height: 32px;
+  background: transparent;
+  color: var(--muted);
+}
+button.icon:hover {
+  background: #eff4fa;
+  color: var(--accent);
+}
+[hidden] {
+  display: none !important;
+}
+svg:not(.mark) {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.spacer {
+  flex: 1;
+}
+#head,
+.brand,
+#intro,
+#commands,
+.toolbar,
+.rail,
+footer,
+.zoom,
+#hint,
+#types,
+.meta,
+#connection,
+.line,
+.tag,
+form {
+  display: flex;
+  align-items: center;
+}
+#head {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 0 clamp(18px, 3.4vw, 64px);
+  height: 62px;
+  flex: none;
+  gap: 24px;
+}
+.brand {
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: 0.2px;
+}
+.mark {
+  width: 32px;
+  height: 32px;
+}
+.brand b {
+  font-size: 12px;
+  color: #2d51ad;
+  letter-spacing: 0;
+  background: #e7eefd;
+  border-radius: 6px;
+  padding: 3px 6px;
+  margin-left: -4px;
+}
+#search {
+  justify-content: start;
+  width: 226px;
+  color: #5e7579;
+  font-weight: 420;
+  background: #f8faf9;
+}
+kbd {
+  border: 1px solid #dfe6e4;
+  background: white;
+  font: 12px var(--font);
+  padding: 1px 6px;
+  border-radius: 5px;
+  margin-left: auto;
+}
+#connection {
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+#connection:before,
+.state:before {
+  content: '';
+  height: 7px;
+  width: 7px;
+  background: #849999;
+  display: inline-block;
+  border-radius: 50%;
+}
+#connection.on:before {
+  background: #3269d6;
+}
+#connection.warn:before,
+.state.warn:before {
+  background: #d9831c;
+}
+main {
+  width: 100%;
+  max-width: 2100px;
+  margin: 0 auto;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 clamp(16px, 3.4vw, 64px) clamp(16px, 3vh, 36px);
+}
+#intro {
+  gap: 24px;
+  justify-content: space-between;
+  padding: clamp(14px, 3.1vh, 32px) 0 clamp(13px, 2.6vh, 26px);
+}
+.caption {
+  min-width: 0;
+}
+.caption > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+h1 {
+  font-size: clamp(21px, 2vw, 30px);
+  letter-spacing: -0.6px;
+  line-height: 1.35;
+}
+#subtitle {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-top: 7px;
+}
+#subtitle:empty {
+  display: none;
+}
+#commands {
+  gap: 10px;
+}
+#commands button {
+  min-height: 39px;
+}
+#workspace {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  gap: 17px;
+}
+.canvasArea,
+aside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #dbe4e1;
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 3px 10px #14373203;
+}
+.canvasArea {
+  flex: 1;
+}
+aside {
+  width: clamp(300px, 25vw, 395px);
+}
+.toolbar,
+.rail {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 15px;
+  gap: 8px;
+}
+.rail {
+  padding: 0 15px 0 21px;
+  gap: 3px;
+}
+.rail strong {
+  font-size: 14px;
+}
+#types {
+  gap: 3px;
+  flex-wrap: wrap;
+}
+#types button {
+  gap: 6px;
+  font-size: 12px;
+  min-height: 30px;
+  border: 0;
+  padding: 0 8px;
+  color: #415961;
+}
+#types button[aria-pressed='true'] {
+  background: var(--light);
+  color: var(--ink);
+}
+#types span {
+  font-variant-numeric: tabular-nums;
+  color: #647d80;
+}
+#types svg,
+.tag svg,
+.linkRow > svg:first-child {
+  color: var(--tone);
+}
+#isolate {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 10px;
+}
+#stage {
+  flex: auto;
+  position: relative;
+  min-height: 0;
+  background-color: #fafbfc;
+  background-image: radial-gradient(#dce6e1 0.8px, transparent 0.9px);
+  background-size: 17px 17px;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  touch-action: none;
+  outline: 0;
+  cursor: grab;
+}
+canvas.drag {
+  cursor: grabbing;
+}
+.zoom {
+  position: absolute;
+  left: 14px;
+  bottom: 13px;
+  gap: 1px;
+  background: white;
+  border: 1px solid #d8e3df;
+  box-shadow: 0 3px 9px #1b41400d;
+  border-radius: 10px;
+  padding: 3px;
+}
+.zoom i {
+  height: 16px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 3px;
+}
+.zoom #shapes,
+.zoom #saveGraph {
+  padding: 0 8px;
+  min-height: 32px;
+  border: none;
+  font-size: 12px;
+  color: var(--accent);
+}
+@media (max-width: 370px) {
+  .zoom .icon {
+    width: 29px;
+  }
+  .zoom #shapes,
+  .zoom #saveGraph {
+    padding: 0 5px;
+  }
+  .zoom i {
+    margin: 0 1px;
+  }
+}
+#plus,
+#minus {
+  font-size: 18px;
+  font-weight: 450;
+}
+#ratio {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding: 0 5px;
+  border: 0;
+  min-height: 30px;
+  min-width: 46px;
+}
+#message,
+#follow {
+  position: absolute;
+  right: 15px;
+  bottom: 14px;
+  max-width: min(390px, 55%);
+  border-radius: 10px;
+  font-size: 13px;
+}
+#message {
+  background: #143e3af2;
+  color: white;
+  padding: 10px 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#follow {
+  bottom: 66px;
+}
+footer {
+  padding: 0 21px;
+  min-height: 40px;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+#counts {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+#hint {
+  gap: 7px;
+}
+#reset {
+  border: 0;
+  color: var(--accent);
+  min-height: 30px;
+}
+#content {
+  padding: 21px 22px 25px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.meta {
+  gap: 9px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.tag {
+  gap: 5px;
+  border-radius: 7px;
+  color: var(--tone);
+  background: var(--light);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 5px 9px;
+}
+.tag svg {
+  width: 15px;
+}
+.code,
+.refId {
+  font:
+    600 12px ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--muted);
+}
+.state {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#content h2 {
+  font-size: 20px;
+  line-height: 1.5;
+  letter-spacing: -0.3px;
+  margin-bottom: 8px;
+}
+.copy {
+  font-size: 14px;
+  line-height: 1.85;
+  color: #415860;
+  white-space: pre-wrap;
+}
+.block {
+  padding-top: 18px;
+  border-top: 1px solid #e5ecea;
+  margin-top: 19px;
+}
+.block h3,
+.field h3 {
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.block h3 span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #7b9190;
+  margin-left: 8px;
+}
+.linkRow {
+  width: 100%;
+  padding: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 9px;
+  margin: 7px 0;
+  white-space: normal;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.linkRow > .txt {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.linkRow svg:last-child {
+  color: var(--muted);
+  width: 14px;
+}
+.field {
+  margin-top: 15px;
+}
+.field h3 {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.field p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  margin-top: 12px;
+}
+.warning {
+  background: #fff6e5;
+  color: #814914;
+  padding: 11px 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 12px;
+}
+.comparison {
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 17px;
+  background: #f1f5fc;
+  color: #284a93;
+}
+.comparison h3 {
+  font-size: 12px;
+  font-weight: 550;
+}
+.line {
+  gap: 10px;
+  justify-content: space-between;
+  margin: 10px 0;
+  font-weight: 650;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.line b {
+  font-size: 13px;
+  border-radius: 7px;
+  background: white;
+  color: #3357a5;
+  padding: 4px 8px;
+}
+.comparison p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+#simulate {
+  margin-top: 18px;
+  width: 100%;
+}
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  width: min(510px, 92vw);
+  top: 9vh;
+  margin: 0 auto;
+  padding: 0;
+  box-shadow: 0 16px 66px #17343c2b;
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #15313844;
+  backdrop-filter: blur(3px);
+}
+form {
+  gap: 13px;
+  padding: 11px 17px;
+  border-bottom: 1px solid var(--line);
+}
+input {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  height: 34px;
+  padding: 0 6px;
+  font-size: 15px;
+}
+#directory {
+  top: 5dvh;
+  max-height: 88dvh;
+  overflow: auto;
+}
+#filterBar,
+.filterGroup {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#filterBar {
+  padding: 9px 15px;
+  border-bottom: 1px solid var(--line);
+}
+#filterBar button,
+.filterGroup button {
+  font-size: 12px;
+  min-height: 31px;
+  padding: 4px 9px;
+}
+#filters {
+  padding: 5px 15px;
+  max-height: 28dvh;
+  overflow: auto;
+  background: #f6f9ff;
+}
+.filterGroup {
+  margin: 6px 0;
+}
+.filterGroup strong {
+  width: 100%;
+  font-size: 12px;
+  margin: 4px 0;
+}
+#filtersBtn[aria-expanded='true'],
+#applyFilter {
+  background: var(--soft);
+  color: var(--accent);
+}
+#filters:not([hidden]) + #results {
+  max-height: 31dvh;
+}
+#results {
+  padding: 10px 14px;
+  overflow: auto;
+  max-height: 55vh;
+}
+#results .linkRow {
+  border: 0;
+  background: #f6f9f8;
+  margin: 4px 0;
+  min-height: 44px;
+}
+#results .linkRow:hover {
+  background: #e8f5ee;
+}
+#resultCount {
+  padding: 12px 22px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1080px) {
+  main {
+    padding: 0 15px 15px;
+  }
+  #head {
+    padding: 0 18px;
+  }
+  .toolbar {
+    gap: 4px;
+    padding: 0 9px;
+  }
+  #types button {
+    padding: 0 5px;
+  }
+  #workspace {
+    gap: 11px;
+  }
+  #content {
+    padding: 18px;
+  }
+  .rail {
+    padding-left: 18px;
+  }
+}
+@media (max-width: 960px) {
+  aside {
+    position: fixed;
+    right: 14px;
+    top: 76px;
+    bottom: 16px;
+    z-index: 5;
+    width: 340px;
+    box-shadow: 0 8px 48px #1c393727;
+  }
+  #wide {
+    display: none;
+  }
+  .caption > * {
+    white-space: normal;
+  }
+  #intro {
+    gap: 12px;
+  }
+}
+@media (max-width: 680px) {
+  #head {
+    height: 52px;
+    gap: 9px;
+    padding: 0 13px;
+  }
+  .brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .mark {
+    width: 27px;
+    height: 27px;
+  }
+  #connection {
+    font-size: 11px;
+    gap: 4px;
+  }
+  #search {
+    width: auto;
+    padding: 0 7px;
+    background: transparent;
+    border: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  #search svg {
+    width: 20px;
+    height: 20px;
+  }
+  kbd {
+    display: none;
+  }
+  #intro {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 13px 0;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 19px;
+  }
+  #subtitle {
+    font-size: 12px;
+    margin-top: 4px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  #commands button {
+    flex: 1;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  main {
+    padding: 0 10px 10px;
+  }
+  .toolbar {
+    min-height: 42px;
+  }
+  #types {
+    gap: 2px;
+    flex-wrap: nowrap;
+  }
+  #types button {
+    padding: 0 3px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  #types svg {
+    width: 14px;
+    height: 14px;
+  }
+  #isolate {
+    padding: 0 6px;
+    min-height: 27px;
+    font-size: 11px;
+  }
+  #content {
+    padding: 15px;
+  }
+  #content h2 {
+    font-size: 18px;
+  }
+  aside {
+    width: auto;
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 6px;
+    max-height: 65dvh;
+    border-radius: 18px 18px 12px 12px;
+  }
+  .rail {
+    min-height: 42px;
+  }
+  .zoom {
+    bottom: 8px;
+    left: 8px;
+  }
+  #message {
+    right: 8px;
+    bottom: 56px;
+    max-width: 85%;
+  }
+  #follow {
+    bottom: 98px;
+  }
+  footer {
+    padding: 0 11px;
+    min-height: 32px;
+    font-size: 11px;
+    gap: 8px;
+  }
+  #hint {
+    gap: 4px;
+  }
+  #hint svg {
+    width: 14px;
+  }
+}
+@media (max-width: 440px) {
+  #types span {
+    display: none;
+  }
+  #types button {
+    padding: 0 4px;
+  }
+  #hint {
+    font-size: 10px;
+  }
+}
+@media (max-width: 355px) {
+  #types svg {
+    display: none;
+  }
+  #hint {
+    display: none;
+  }
+}
+@media (max-height: 650px) and (min-width: 681px) {
+  #head {
+    height: 44px;
+  }
+  #intro {
+    padding: 8px 0;
+    flex-direction: row;
+    align-items: center;
+  }
+  #commands button {
+    padding: 0 6px;
+  }
+  #subtitle {
+    display: none;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  .toolbar,
+  .rail {
+    min-height: 39px;
+  }
+  #commands button svg {
+    display: none;
+  }
+}
+.state:before {
+  background: var(--stroke, var(--tone));
+}
+.state {
+  color: var(--tone);
+  font-weight: 600;
+}
+.linkRow {
+  border-left: 3px solid var(--stroke, var(--tone));
+}
+#legend {
+  font-size: 12px;
+  border: 0;
+  padding: 0 2px;
+  min-height: 28px;
+  background: transparent;
+  color: var(--accent);
+}
+#legend:before {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: #245edb;
+  box-shadow: 4px 4px #db8a20;
+  transform: translateY(-2px);
+}
+#key {
+  overflow: auto;
+  max-height: 80dvh;
+}
+#legendList {
+  padding: 14px 22px 20px;
+}
+#trust {
+  color: var(--accent);
+  background: #f2f6ff;
+  border-color: #cfdef7;
+  flex: none;
+  white-space: nowrap;
+}
+#trust.assumption {
+  color: #8c4f00;
+  background: #fff3db;
+  border-color: #dca653;
+}
+#keyTrust {
+  margin: 0 22px 18px;
+  color: var(--accent);
+}
+#trustDialog {
+  overflow: auto;
+  max-height: 84dvh;
+  top: 6dvh;
+}
+#trustDialog .rail {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+}
+#basisSettings {
+  padding: 14px 20px 18px;
+}
+#trustSummary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 8px;
+}
+#trustSummary div {
+  border-radius: 10px;
+  background: #edf3ff;
+  padding: 9px 12px;
+  color: #2752ad;
+}
+#trustSummary div:nth-child(2) {
+  background: #f4f2ec;
+  color: #765424;
+}
+#trustSummary div:nth-child(3) {
+  background: #fff2d7;
+  color: #955808;
+}
+#trustSummary b,
+#trustSummary span {
+  display: block;
+}
+#trustSummary b {
+  font-size: 22px;
+}
+#trustSummary span {
+  font-size: 12px;
+}
+.trustHeading,
+.basisChoice,
+.overrideRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.trustHeading {
+  justify-content: space-between;
+  min-height: 35px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: #233e5a;
+}
+#trustAll,
+.trustHeading button,
+.basisChoice button,
+.overrideRow button {
+  padding: 0 8px;
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.rail #trustAll {
+  margin-right: 7px;
+}
+#trustAll:disabled {
+  color: var(--muted);
+}
+.basisChoice {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.basisChoice label {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.basisChoice input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  flex: none;
+  margin: 0;
+}
+.basisChoice input:focus-visible {
+  outline: 2px solid #245edb;
+  outline-offset: 3px;
+}
+.basisChoice code {
+  display: block;
+  color: #5c6f87;
+  font:
+    11px Consolas,
+    monospace;
+}
+.basisChoice .seeBasis {
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.basisChoice .impact {
+  min-width: 64px;
+  background: #f2f6ff;
+  border-color: #dfebff;
+}
+#trustHint {
+  margin-top: 10px;
+}
+.claimControls {
+  margin: 10px 0 16px;
+}
+.claimControls .trustHeading button {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+}
+.claimControls .keyHint {
+  margin: 6px 0;
+}
+.assume {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background: #eef2f8;
+  border-radius: 10px;
+}
+.assume button {
+  background: none;
+  padding: 0;
+  min-height: 33px;
+  border: 1px solid transparent;
+  font-size: 12px;
+}
+.assume button[aria-pressed='true'] {
+  background: white;
+  border-color: #cfdded;
+  box-shadow: 0 2px 3px #233e5a12;
+  color: var(--accent);
+}
+.assume button[aria-pressed='true'][data-value='unverified'] {
+  border-color: #dca653;
+  color: #834600;
+}
+.overrideRow {
+  margin-top: 5px;
+}
+.overrideRow button:first-child {
+  display: block;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 740px) {
+  #head {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+  #trust {
+    padding: 0 7px;
+    font-size: 12px;
+    min-height: 32px;
+    gap: 4px;
+  }
+  #trust svg {
+    width: 16px;
+    height: 16px;
+  }
+  #head .brand {
+    white-space: nowrap;
+  }
+  #connection {
+    font-size: 11px;
+    max-width: 68px;
+  }
+  #basisSettings {
+    padding: 12px 14px 16px;
+  }
+  .basisChoice {
+    gap: 2px;
+  }
+}
+@media (max-width: 385px) {
+  #head .brand b {
+    display: none;
+  }
+  #head #search {
+    padding: 0 2px;
+  }
+  #trust svg {
+    display: none;
+  }
+  #connection {
+    font-size: 10px;
+    max-width: 54px;
+  }
+  #trustSummary div {
+    padding: 7px;
+  }
+}
+.keyHint,
+.legendRow p,
+.basisNote {
+  line-height: 1.65;
+  font-size: 12px;
+  color: #55677e;
+}
+.keyHint:first-child {
+  margin-bottom: 9px;
+}
+.keyHint:last-child {
+  margin-top: 13px;
+}
+.legendRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e8ebf1;
+}
+.legendRow i {
+  display: block;
+  width: 28px;
+  height: 24px;
+  background: var(--light);
+  border: 3px solid var(--stroke, var(--tone));
+  border-radius: 6px;
+  flex: none;
+}
+.legendRow div {
+  flex: 1;
+}
+.legendRow b {
+  color: var(--tone);
+  font-size: 13px;
+}
+.legendRow span {
+  font-weight: 600;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.basis {
+  padding: 12px 14px;
+  margin: 15px 0 0;
+  background: var(--light);
+  border-radius: 10px;
+}
+.basisHead {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--tone);
+  font-size: 13px;
+}
+.basisHead b {
+  font-weight: 700;
+}
+.basisHead code {
+  font:
+    12px Consolas,
+    monospace;
+  color: #566981;
+  margin-left: auto;
+}
+.basis h3 {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 9px;
+}
+.basis .copy {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.basisNote {
+  margin-top: 5px;
+}
+@media (max-width: 680px) {
+  #hint {
+    display: none;
+  }
+  #legend {
+    font-size: 11px;
+  }
+  #head .brand {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 680px) and (max-height: 700px) {
+  #head {
+    height: 43px;
+  }
+  #intro {
+    padding: 8px 0;
+    gap: 7px;
+  }
+  #title {
+    font-size: 16px;
+  }
+  #commands button,
+  #scope {
+    min-height: 31px;
+    height: 31px;
+  }
+  #subtitle {
+    font-size: 11px;
+    margin: 1px 0 0;
+  }
+  .toolbar {
+    min-height: 37px;
+  }
+}
+.legendRow i {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.legendRow[data-state='active'] i:after,
+.state[data-state='active']:before {
+  content: '';
+  width: 11px;
+  height: 13px;
+  border-radius: 0;
+  background: var(--tone);
+  clip-path: polygon(0 0, 100% 0, 76% 29%, 100% 60%, 21% 60%, 21% 100%, 0 100%);
+}
+.legendRow[data-state='uncertain'] i:after,
+.state[data-state='uncertain']:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: none;
+  box-sizing: border-box;
+  border: 2.5px solid var(--tone);
+}
+.legendRow[data-state='open'] i {
+  border-style: dashed;
+}
+.legendRow[data-state='open'] i:after {
+  content: '?';
+  font-style: normal;
+}
+.linkRow[data-state='open'] {
+  border-left-style: dashed;
+}
+.state[data-state='open']:before {
+  content: '?';
+  background: none;
+  font-size: 17px;
+  width: auto;
+  height: auto;
+  font-weight: 700;
+}
+#summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 0 4px;
+  min-height: 28px;
+  border: 0;
+}
+#overview {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 14px 18px 18px;
+  background: #f6f8fc;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+.overviewHead,
+.topicHead,
+.bridgeLinks {
+  display: flex;
+  align-items: center;
+}
+.overviewHead {
+  margin-bottom: 12px;
+}
+.overviewHead strong,
+#bridges strong {
+  font-size: 13px;
+  color: #354967;
+}
+#rawGraph {
+  min-height: 28px;
+  font-size: 12px;
+  padding: 0 9px;
+}
+#topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(25%, 219px), 1fr));
+  gap: 10px;
+  margin-bottom: 15px;
+}
+#topics:has(> .topic:nth-child(7)):not(:has(> .topic:nth-child(10))) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.topic {
+  flex-direction: column;
+  gap: 5px;
+  font-weight: 500;
+  border: 1px solid #d3dfef;
+  padding: 9px 12px;
+  background: white;
+  border-radius: 11px;
+  min-width: 0;
+}
+.topic[aria-current='true'] {
+  border: 2px solid #4469b4;
+  background: #f0f5ff;
+  padding: 8px 11px;
+}
+.topic:hover {
+  border-color: #4469b4;
+  box-shadow: 0 3px 10px #16365412;
+}
+.topicHead {
+  width: 100%;
+  justify-content: space-between;
+  gap: 5px;
+}
+.topicHead b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: #233854;
+  min-width: 0;
+}
+.topicHead > span {
+  color: #5b6981;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#topics canvas {
+  width: 100%;
+  height: clamp(50px, 7vh, 94px);
+  position: static;
+  cursor: pointer;
+  pointer-events: none;
+  object-fit: contain;
+}
+#bridges strong {
+  display: block;
+  margin: 10px 0 8px;
+}
+.bridgeLinks {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bridge {
+  font-size: 12px;
+  font-weight: 450;
+  min-height: 30px;
+  padding: 0 10px;
+  gap: 5px;
+  max-width: 100%;
+  border-color: #d9e2ed;
+}
+.bridge > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bridge b {
+  color: #25499e;
+  font-size: 12px;
+  margin-left: 4px;
+}
+.bridge svg {
+  height: 14px;
+  color: #7391b0;
+}
+@media (max-width: 740px) {
+  #overview {
+    padding: 10px;
+  }
+  #topics,
+  #topics:has(> .topic:nth-child(7)):not(:has(> .topic:nth-child(10))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .topic {
+    padding: 8px 9px;
+  }
+  .topic[aria-current='true'] {
+    padding: 7px 8px;
+  }
+  .topicHead b {
+    font-size: 12px;
+  }
+  #topics canvas {
+    height: 46px;
+  }
+  #summary {
+    font-size: 11px;
+  }
+  .bridge {
+    width: 100%;
+    justify-content: start;
+    min-height: 34px;
+  }
+  .bridge b {
+    margin-left: auto;
+  }
+}
+@media (max-width: 360px) {
+  #summary {
+    padding: 0;
+  }
+  #legend:before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+<symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="9" width="8" height="6" rx="1"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.3M4 12h.3M4 18h.3"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+<symbol id="i-fact" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></symbol>
+<symbol id="i-inference" viewBox="0 0 24 24"><path d="M12 2L22 21H2Z"/></symbol>
+<symbol id="i-decision" viewBox="0 0 24 24"><path d="M12 1L23 12L12 23L1 12Z"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/></symbol>
+<symbol id="i-trust" viewBox="0 0 24 24"><path d="M3 7h10m4 0h4M3 17h4m4 0h10"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol>
+<symbol id="i-night" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+</svg>
+<header id="head">
+  <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="0" y="0" width="32" height="32" rx="9" fill="#172d60"/><path stroke="#a5c7fe" stroke-width="2" fill="none" d="M9 9v14m0-7h7l6-7m-6 7 6 7"/><g fill="white"><circle cx="9" cy="9" r="3"/><circle cx="9" cy="23" r="3"/><circle cx="22" cy="9" r="3"/></g><circle cx="22" cy="23" r="3" fill="#7ca9ff"/></svg>推理图谱 <b>2.0</b></div>
+  <div class="spacer"></div>
+  <button id="search" type="button" aria-label="查找节点"><svg><use href="#i-search"/></svg>查找节点 <kbd>/</kbd></button>
+  <button id="trust" type="button" aria-haspopup="dialog"><svg><use href="#i-trust"/></svg><span>依据采信</span></button>
+  <span id="connection" role="status">离线快照</span>
+  <button id="theme" class="icon" type="button" aria-label="切换明暗主题" title="切换明暗主题"><svg><use href="#i-night"/></svg></button>
+</header>
+<main>
+  <div id="intro">
+    <div class="caption"><div class="titleRow"><h1 id="title"></h1><button id="info" type="button" hidden>关于本图</button></div><p id="subtitle"></p></div>
+    <div id="commands"><select id="scope" aria-label="选择图谱范围或主题" hidden></select><button id="list"><svg><use href="#i-list"/></svg>节点目录</button><button id="play" class="primary"><svg><use href="#i-play"/></svg>回放生长</button></div>
+  </div>
+  <section id="workspace">
+   <section class="canvasArea" aria-label="推理关系">
+    <div class="toolbar">
+      <div id="types" aria-label="按类型突出显示"></div>
+      <span class="spacer"></span>
+      <button id="isolate" aria-pressed="false">只看关联</button>
+      <button id="direction" class="icon" aria-label="切换排列方向" title="切换排列方向"><svg><use href="#i-arrow"/></svg></button>
+      <button id="wide" class="icon" aria-label="收起详情" title="收起详情"><svg><use href="#i-expand"/></svg></button>
+    </div>
+    <div id="stage">
+      <canvas id="canvas" tabindex="0" aria-label="从依据到结论。方向键移动选择，回车打开详情。按斜杠搜索或通过节点目录查看全部节点。"></canvas>
+      <section id="overview" aria-label="主题总览" hidden>
+        <div class="overviewHead"><strong id="overviewTitle">主题总览</strong><span class="spacer"></span><button id="rawGraph">全图缩略</button></div>
+        <div id="topics"></div>
+        <div id="bridges"></div>
+      </section>
+      <div id="message" role="status" hidden></div>
+      <button id="follow" class="primary" hidden></button>
+      <div class="zoom">
+        <button id="minus" class="icon" aria-label="缩小">−</button>
+        <button id="ratio" aria-label="还原到百分之百">100%</button>
+        <button id="plus" class="icon" aria-label="放大">+</button>
+        <i></i>
+        <button id="fit" class="icon" title="适应画布 (F)" aria-label="适应画布"><svg><use href="#i-fit"/></svg></button>
+        <button id="tidy" class="icon" title="按当前关系重新聚类" aria-label="重新排列"><svg><use href="#i-grid"/></svg></button>
+        <i></i>
+        <button id="shapes" type="button" title="切换节点形状">形状</button>
+        <button id="saveGraph" type="button" title="导出当前范围的高清 SVG，包含所有节点标题">存图</button>
+      </div>
+    </div>
+    <footer><span id="counts"></span><span id="hint">依据 <svg><use href="#i-arrow"/></svg> 使用它的节点</span><button id="summary" type="button" hidden>主题总览</button><button id="legend" type="button">颜色图例</button><button id="reset" hidden>结束回放</button><span id="progress" hidden></span></footer>
+   </section>
+   <aside id="detail" aria-label="节点详情">
+      <div class="rail"><strong>节点详情</strong><span class="spacer"></span><button class="icon" id="prev" title="上一个节点" aria-label="上一个节点"><svg><use href="#i-back"/></svg></button><button class="icon" id="next" title="下一个节点" aria-label="下一个节点"><svg><use href="#i-next"/></svg></button><button class="icon" id="closeDetail" title="关闭详情" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button></div>
+      <div id="content"></div>
+   </aside>
+  </section>
+</main>
+<dialog id="key" aria-labelledby="legendTitle">
+ <div class="rail"><strong id="legendTitle">边框颜色与状态</strong><span class="spacer"></span><button id="closeKey" class="icon" aria-label="关闭图例"><svg><use href="#i-close"/></svg></button></div>
+ <section id="legendList"></section>
+ <button id="keyTrust">调整采信的依据</button>
+</dialog>
+<dialog id="trustDialog" aria-labelledby="trustTitle">
+ <div class="rail"><strong id="trustTitle">依据采信</strong><span class="spacer"></span><button id="trustAll">全部恢复</button><button id="closeTrust" class="icon" aria-label="关闭采信设置"><svg><use href="#i-close"/></svg></button></div>
+ <section id="basisSettings">
+  <div id="trustSummary" aria-live="polite"></div>
+  <p class="keyHint">统计全图的事实和推论。取消勾选会暂不采信该类依据，勾回恢复原判。只在本页模拟。</p>
+  <div class="trustHeading"><strong>采信哪些依据</strong><button id="ignorePapers">暂不采信第三方</button></div>
+  <div id="basisChoices"></div>
+  <p id="trustHint" class="keyHint"></p>
+  <div id="pins"></div>
+  <section id="trustLinks" hidden></section>
+ </section>
+</dialog>
+<dialog id="about" aria-labelledby="aboutTitle">
+ <div class="rail"><strong id="aboutTitle">关于本图</strong><span class="spacer"></span><button id="closeAbout" class="icon" aria-label="关闭说明"><svg><use href="#i-close"/></svg></button></div>
+ <section id="description"></section>
+</dialog>
+<dialog id="directory">
+ <form method="dialog"><svg><use href="#i-search"/></svg><input id="query" autocomplete="off" aria-label="搜索编号、内容、标签或条件" placeholder="输入编号、内容、标签或条件"><button class="icon" aria-label="关闭目录"><svg><use href="#i-close"/></svg></button></form>
+ <div id="filterBar"><button id="filtersBtn" aria-expanded="false" aria-controls="filters">筛选</button><button id="clearFilters">清空</button><span class="spacer"></span><button id="applyFilter">只看结果</button></div>
+ <section id="filters" hidden></section>
+ <section id="results"></section><div id="resultCount"></div>
+</dialog>
+<script id="rg-data" type="application/json">{"title":"多开一个窗口，午餐排队会更快吗？","subtitle":"两次午餐高峰的观察记录 · 示例数据","question":"","note":"","focus":"N5","graphVersion":0,"nodes":[{"id":"N1","kind":"fact","status":"verified","statement":"排队时间中位数 = 8分钟","title":"两个窗口，等 8 分钟","domain":"等候时间","conditions":"窗口=2个；日期=12月1日；时段=12:00–12:30","evidence":"12 月 1 日的排队计时记录（示例数据）","basis":"experiment","deps":[],"effective":"verified"},{"id":"N2","kind":"fact","status":"verified","statement":"排队时间中位数 = 5分钟","title":"三个窗口，等 5 分钟","domain":"等候时间","conditions":"窗口=3个；日期=12月8日；时段=12:00–12:30","evidence":"12 月 8 日的排队计时记录（示例数据）","basis":"experiment","deps":[],"effective":"verified"},{"id":"N3","kind":"fact","status":"verified","statement":"到店人数 = 120人","title":"两个窗口，120 人到店","domain":"客流量","conditions":"窗口=2个；日期=12月1日；时段=12:00–12:30","evidence":"12 月 1 日的进店计数记录（示例数据）","basis":"experiment","deps":[],"effective":"verified"},{"id":"N4","kind":"fact","status":"verified","statement":"到店人数 = 90人","title":"三个窗口，90 人到店","domain":"客流量","conditions":"窗口=3个；日期=12月8日；时段=12:00–12:30","evidence":"12 月 8 日的进店计数记录（示例数据）","basis":"experiment","deps":[],"effective":"verified"},{"id":"N5","kind":"inference","status":"verified","statement":"两次排队时间的中位数相差 3 分钟。当天的客流也变了，仅凭这两次记录，还不能把节省的时间都归功于新窗口。","title":"第二次少等了 3 分钟","domain":"等候时间","basis":"computation","deps":["N1","N2"],"effective":"verified"},{"id":"N6","kind":"inference","status":"verified","statement":"同一时段，第二次到店的顾客比第一次少了 30 人。客流减少也可能让队伍变短。","title":"当天少了 30 位顾客","domain":"客流量","basis":"computation","deps":["N3","N4"],"effective":"verified"},{"id":"N7","kind":"decision","status":"active","statement":"选取多个相同时段，交替开放两个或三个窗口，保持人员熟练度和菜单相近。记录每次的客流和排队时间，再比较客流相近的两组。","title":"在客流相近时再测","domain":"复测计划","deps":["N5","N6"],"targets":["N8"],"effective":"active"},{"id":"N8","kind":"question","status":"open","statement":"如果两天的客流相近，多开一个窗口还会缩短排队时间吗？","title":"客流相近时还会更快吗？","domain":"复测计划","deps":["N6"],"effective":"open"}],"pairs":[{"id":"N5","metric":"排队时间中位数","values":["8分钟","5分钟"],"delta":"-3分钟","changes":[{"key":"窗口","left":"2个","right":"3个"},{"key":"日期","left":"12月1日","right":"12月8日"}]},{"id":"N6","metric":"到店人数","values":["120人","90人"],"delta":"-30人","changes":[{"key":"窗口","left":"2个","right":"3个"},{"key":"日期","left":"12月1日","right":"12月8日"}]}]}</script>
+<script type="module" id="rg-script">
+// Deterministic dependency-first layout. Siblings feeding the same conclusion stay together.
+// Each group occupies adjacent rows in the columns it touches. A later change can keep old seats.
+const W = 210,
+  H = 84,
+  DX = 280,
+  DY = 106;
+const mean = (a) => (a.length ? a.reduce((s, n) => s + n, 0) / a.length : 0);
+const hint = (n) => n.tags?.[n.tags.length - 1] || n.domainLabel || n.domain || '';
+
+function layout(nodes, prior, portrait = false) {
+  const index = new Map(nodes.map((n) => [n.id, n])),
+    children = new Map(nodes.map((n) => [n.id, []])),
+    degree = new Map();
+  const layer = new Map(),
+    queue = [],
+    order = [],
+    groupFor = new Map(),
+    groups = new Map(),
+    edges = [];
+  let maxLayer = 0;
+  const hints = new Set(nodes.map(hint).filter(Boolean));
+  for (const n of nodes) {
+    let d = 0;
+    for (const id of n.deps)
+      if (index.has(id)) {
+        children.get(id).push(n.id);
+        d++;
+        edges.push({ a: id, b: n.id });
+      }
+    if (!d) queue.push(n.id);
+    degree.set(n.id, d);
+    layer.set(n.id, 0);
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i];
+    order.push(id);
+    for (const child of children.get(id)) {
+      const depth = Math.max(layer.get(child), layer.get(id) + 1);
+      layer.set(child, depth);
+      maxLayer = Math.max(maxLayer, depth);
+      degree.set(child, degree.get(child) - 1);
+      if (!degree.get(child)) queue.push(child);
+    }
+  }
+  const cyclic = nodes.filter((n) => degree.get(n.id) > 0);
+  for (const n of cyclic) {
+    order.push(n.id);
+    layer.set(n.id, maxLayer + 1);
+  }
+  const sequence = new Map(order.map((id, i) => [id, i]));
+  for (const id of order) {
+    const n = index.get(id),
+      parents = new Set(n.deps.map((a) => groupFor.get(a)).filter(Boolean));
+    const label = hint(n),
+      direct = children.get(id);
+    const branch = parents.size === 1 ? [...parents][0] : null;
+    // Domain labels break ties. Distinct branches in a single domain still get separate groups.
+    let key;
+    if (label && hints.size > 1) key = 'topic:' + label;
+    else if (branch) key = branch;
+    else if (parents.size > 1)
+      key = 'join:' + JSON.stringify([...parents].map((p) => groups.get(p).number).sort((x, y) => x - y));
+    else if (direct.length) key = 'uses:' + direct[0];
+    else key = 'single:' + id;
+    groupFor.set(id, key);
+    if (!groups.has(key))
+      groups.set(key, { key, number: groups.size, title: label, cols: new Map(), ids: [], lo: Infinity, hi: 0 });
+    const g = groups.get(key),
+      col = layer.get(id);
+    if (!g.cols.has(col)) g.cols.set(col, []);
+    g.cols.get(col).push(id);
+    g.lo = Math.min(g.lo, col);
+    g.hi = Math.max(g.hi, col);
+    g.ids.push(id);
+  }
+  const points = new Map(),
+    bands = [],
+    floor = new Map();
+  // Group order follows the input except where parents establish a better position.
+  for (const g of groups.values()) {
+    let count = 0,
+      top = 0;
+    for (const [col, list] of g.cols) {
+      count = Math.max(count, list.length);
+      top = Math.max(top, floor.get(col) || 0);
+    }
+    const height = (count - 1) * DY + H + 54;
+    const base = [];
+    for (const id of g.ids) for (const d of index.get(id).deps) if (points.has(d)) base.push(points.get(d).y + H / 2);
+    if (base.length) top = Math.max(top, mean(base) - height / 2 - 8);
+    for (const [col, list] of g.cols) {
+      const pref = new Map();
+      for (const id of list) {
+        const ys = index
+          .get(id)
+          .deps.map((d) => points.get(d)?.y)
+          .filter((y) => y != null);
+        if (ys.length) pref.set(id, mean(ys));
+      }
+      list.sort((a, b) => (pref.get(a) ?? Infinity) - (pref.get(b) ?? Infinity) || sequence.get(a) - sequence.get(b));
+      list.forEach((id, i) =>
+        points.set(id, { x: col * DX + 18, y: top + 36 + ((count - list.length) / 2 + i) * DY, col, key: g.key }),
+      );
+      floor.set(col, top + height + 16);
+    }
+    if (g.ids.length > 1) {
+      const title =
+        (hints.size > 1 && g.title) ||
+        (g.key.startsWith('join:') ? '综合判断' : index.get(g.key.slice(5))?.title || '相关依据');
+      g.heading = title;
+      bands.push({
+        key: g.key,
+        title,
+        count: g.ids.length,
+        x: g.lo * DX,
+        y: top,
+        w: (g.hi - g.lo) * DX + W + 36,
+        h: height,
+      });
+    }
+  }
+  if (portrait)
+    return routed(narrow({ points, edges, order, children, unranked: cyclic.map((n) => n.id) }, groups, prior));
+  if (nodes.length >= 40 && groups.size >= 3 && groups.size <= 24 && bands.length === groups.size && hints.size > 1)
+    tileTopics(groups, bands, points);
+  // For incremental input preserve the exact coordinates of *all* surviving nodes.
+  if (prior?.size) {
+    const taken = new Map(),
+      allOld = new Set();
+    function remember(id, p) {
+      if (!taken.has(p.col)) taken.set(p.col, new Map());
+      const rows = taken.get(p.col),
+        bucket = Math.floor(p.y / DY);
+      if (!rows.has(bucket)) rows.set(bucket, []);
+      rows.get(bucket).push(p.y);
+      points.set(id, p);
+    }
+    for (const [id, p] of prior)
+      if (points.has(id)) {
+        remember(id, { ...p, key: points.get(id).key });
+        allOld.add(id);
+      }
+    const near = (col, y) => {
+      const bins = taken.get(col),
+        k = Math.floor(y / DY);
+      if (!bins) return false;
+      for (let j = k - 1; j <= k + 1; j++) if (bins.get(j)?.some((v) => Math.abs(v - y) < H + 12)) return true;
+      return false;
+    };
+    const tail = new Map();
+    for (const id of order)
+      if (!allOld.has(id)) {
+        const p = points.get(id),
+          parents = index
+            .get(id)
+            .deps.map((d) => points.get(d))
+            .filter(Boolean);
+        let col = p.col;
+        for (const q of parents) if (p.lane === undefined || p.key === q.key) col = Math.max(col, q.col + 1);
+        let y = p.y;
+        if (near(col, y)) {
+          y = parents.length ? mean(parents.map((q) => q.y)) : p.y;
+          let placed = false;
+          for (let k = 0; k < 12 && !placed; k++)
+            for (const probe of [y + k * DY, y - k * DY]) {
+              if (!near(col, probe)) {
+                y = probe;
+                placed = true;
+                break;
+              }
+            }
+          if (!placed) {
+            y = Math.max(y, tail.get(col) || 0);
+            while (near(col, y)) y += DY;
+            tail.set(col, y + DY);
+          }
+        }
+        remember(id, { ...p, x: col * DX + 18, y, col });
+      }
+    for (const b of bands) {
+      let x = Infinity,
+        y = Infinity,
+        r = -Infinity,
+        bottom = -Infinity;
+      for (const id of groups.get(b.key).ids) {
+        const p = points.get(id);
+        x = Math.min(x, p.x);
+        y = Math.min(y, p.y);
+        r = Math.max(r, p.x + W);
+        bottom = Math.max(bottom, p.y + H);
+      }
+      const margin = b.tiled ? 60 : 36;
+      Object.assign(b, { x: x - 18, y: y - margin, w: r - x + 36, h: bottom - y + margin + 18 });
+    }
+  }
+  // Overlapping groups (e.g. interleaved domains) retain their ordering without overlapping frames.
+  const frames = [],
+    occupied = new Map();
+  for (const band of bands.sort((a, b) => a.y - b.y)) {
+    const first = Math.round(band.x / DX),
+      last = first + Math.round((band.w - W - 36) / DX);
+    if (last - first > 12) continue;
+    let fits = true;
+    for (let i = first; i <= last; i++) if ((occupied.get(i) ?? -Infinity) > band.y - 4) fits = false;
+    if (fits) {
+      frames.push(band);
+      for (let i = first; i <= last; i++) occupied.set(i, band.y + band.h);
+    }
+  }
+  let x = 0,
+    y = 0,
+    r = 0,
+    bottom = 0;
+  for (const p of points.values()) {
+    x = Math.min(x, p.x - 18);
+    y = Math.min(y, p.y - 36);
+    r = Math.max(r, p.x + W + 18);
+    bottom = Math.max(bottom, p.y + H + 18);
+  }
+  return routed({
+    points,
+    edges,
+    bands: frames,
+    order,
+    children,
+    bounds: { x, y, w: Math.max(1, r - x), h: Math.max(1, bottom - y) },
+    unranked: cyclic.map((n) => n.id),
+  });
+}
+
+// On wide screens one vertical stack of topics can leave most of the canvas empty.
+// Try shelves of similarly tall topics. Keep all coordinates on the column grid so
+// the gutters between columns stay clear along the full height of the diagram.
+function tileTopics(groups, bands, points) {
+  const ordered = [...bands].sort((a, b) => b.h - a.h);
+  const cols = (b) => Math.round((b.w + DX - W - 36) / DX);
+  const limit = ordered.reduce((sum, b) => sum + cols(b), 0);
+  const original = Math.max(...bands.map((b) => Math.max((b.x + b.w) / 2, b.y + b.h)));
+  let best = original * 0.9,
+    plan;
+  for (let width = Math.max(...bands.map(cols)); width <= Math.min(limit, 64); width++) {
+    const rows = [];
+    let height = 0;
+    for (const band of ordered) {
+      let row = rows.find((r) => r.width + cols(band) <= width);
+      if (!row) {
+        row = { top: height, width: 0, bands: [] };
+        rows.push(row);
+        height += band.h + 78;
+      }
+      row.bands.push(band);
+      row.width += cols(band);
+    }
+    const score = Math.max(height, (width * DX) / 2);
+    if (score < best) {
+      best = score;
+      plan = rows;
+    }
+  }
+  if (!plan) return;
+  const widest = Math.max(...plan.map((row) => row.width));
+  for (const row of plan) {
+    let col = Math.floor((widest - row.width) / 2);
+    for (const b of row.bands.sort((a, b) => groups.get(a.key).number - groups.get(b.key).number)) {
+      const g = groups.get(b.key);
+      for (const id of g.ids) {
+        const p = points.get(id);
+        p.col += col - g.lo;
+        p.x = p.col * DX + 18;
+        p.y += row.top + 36 - b.y;
+        p.lane = row.top + 8;
+      }
+      b.x = col * DX;
+      b.y = row.top + 12;
+      b.tiled = true;
+      b.h += 24;
+      col += cols(b);
+    }
+  }
+}
+
+// On narrow screens, keep siblings side by side, then read each branch downwards.
+// A group can be split across rows, but never put a conclusion on the same row as its input.
+const MOBILE_W = 2 * W + 54;
+function narrow(scene, groups, prior) {
+  const { points, order } = scene;
+  const proposed = new Map(),
+    bands = [];
+  let row = 0;
+  const ordered = [...groups.values()];
+  for (const g of ordered) {
+    const top = row;
+    row += 34;
+    for (const list of g.cols.values()) {
+      for (let i = 0; i < list.length; i += 2) {
+        for (let j = i; j < Math.min(i + 2, list.length); j++) {
+          const id = list[j],
+            x = !list[i + 1] ? (MOBILE_W - W) / 2 : j === i ? 18 : MOBILE_W - W - 18;
+          proposed.set(id, { x, y: row, col: points.get(id).col, key: g.key });
+        }
+        row += H + 32;
+      }
+    }
+    if (g.ids.length > 1)
+      bands.push({ key: g.key, title: g.heading, count: g.ids.length, x: 0, y: top, w: MOBILE_W, h: row - top - 17 });
+  }
+  let end = 0;
+  if (prior?.size) {
+    const bins = new Map();
+    const put = (id, p) => {
+      const bin = Math.floor(p.y / DY);
+      if (!bins.has(bin)) bins.set(bin, []);
+      bins.get(bin).push(p);
+      proposed.set(id, p);
+      end = Math.max(end, p.y + H + 32);
+    };
+    for (const [id, p] of prior) if (proposed.has(id)) put(id, { ...p, key: proposed.get(id).key });
+    for (const id of order)
+      if (!prior.has(id)) {
+        const p = proposed.get(id),
+          bin = Math.floor(p.y / DY);
+        let free = true;
+        for (let k = bin - 1; k <= bin + 1; k++)
+          if (bins.get(k)?.some((v) => Math.abs(v.y - p.y) < H + 10 && Math.abs(v.x - p.x) < W + 10)) free = false;
+        if (!free) p.y = end + 18;
+        put(id, p);
+      }
+    for (const b of bands) {
+      const members = groups.get(b.key).ids;
+      let top = Infinity,
+        bottom = 0;
+      for (const id of members) {
+        const p = proposed.get(id);
+        top = Math.min(top, p.y);
+        bottom = Math.max(bottom, p.y + H);
+      }
+      b.y = top - 34;
+      b.h = bottom + 49 - top;
+    }
+  }
+  const sorted = [...proposed.values()].sort((a, b) => a.y - b.y);
+  const valid = bands.filter((b) => {
+    const first = lower(sorted, b.y - H);
+    for (let k = first; k < sorted.length && sorted[k].y < b.y + b.h; k++) if (sorted[k].key !== b.key) return false;
+    return true;
+  });
+  return {
+    ...scene,
+    points: proposed,
+    bands: valid,
+    portrait: true,
+    bounds: { x: 0, y: 0, w: MOBILE_W, h: Math.max(1, (sorted.at(-1)?.y || 0) + H + 16) },
+  };
+}
+function lower(sorted, y) {
+  let lo = 0,
+    hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sorted[mid].y < y) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Separate incoming/outgoing ports before drawing. Skip-level edges use free space
+// between intermediate rows. In the two-column layout they run in the outside margins.
+function routed(scene) {
+  const { points, edges, portrait } = scene;
+  const arrivals = new Map(),
+    departures = new Map(),
+    cols = new Map();
+  function push(map, id, item) {
+    if (!map.has(id)) map.set(id, []);
+    map.get(id).push(item);
+  }
+  for (const e of edges) {
+    push(arrivals, e.b, e);
+    push(departures, e.a, e);
+  }
+  const axis = portrait ? 'x' : 'y';
+  for (const [groups, key, dir] of [
+    [arrivals, 'a', 'incoming'],
+    [departures, 'b', 'outgoing'],
+  ]) {
+    for (const list of groups.values()) {
+      if (list.length <= 1) continue;
+      list.sort((a, b) => points.get(a[key])[axis] - points.get(b[key])[axis]);
+      const gap = Math.min(portrait ? 44 : 16, (portrait ? W - 54 : H - 22) / (list.length - 1));
+      for (let i = 0; i < list.length; i++) list[i][dir] = (i - (list.length - 1) / 2) * gap;
+    }
+  }
+  if (!portrait) {
+    for (const p of points.values()) push(cols, p.col, p);
+    for (const col of cols.values()) col.sort((a, b) => a.y - b.y);
+  }
+  function lane(col, y, direction) {
+    const rows = cols.get(col);
+    if (!rows) return y;
+    const hit = rows[lower(rows, y - H - 8)];
+    if (!hit || hit.y - 8 >= y) return y;
+    return y < hit.y + H / 2 || (y === hit.y + H / 2 && direction < 0) ? hit.y - 8 : hit.y + H + 8;
+  }
+  let right = -Infinity,
+    left = -Infinity;
+  for (const e of edges) {
+    const a = points.get(e.a),
+      b = points.get(e.b);
+    if (portrait) {
+      const gap = b.y - a.y - H;
+      if (gap > 0 && gap <= 102) continue;
+      const force = a.x - W / 2 + b.x - W / 2 - 54;
+      const useRight = Math.abs(force) < 1 ? right < left : force > 0;
+      const dir = useRight ? -1 : 1,
+        side = useRight ? MOBILE_W - 6 : 6;
+      if (useRight) right = b.y;
+      else left = b.y;
+      const outside = (p) => (dir === 1 ? p.x < 40 : p.x > MOBILE_W - W - 40);
+      const center = (p) => Math.abs(p.x + W / 2 - MOBILE_W / 2) < 3;
+      const s = outside(a) || center(a),
+        t = outside(b) || center(b);
+      const x = s ? a.x + (dir === 1 ? 0 : W) : a.x + W / 2 + (e.outgoing || 0);
+      const y = s ? a.y + H * 0.64 : a.y + H;
+      const u = t ? b.x + (dir === 1 ? -4 : W + 4) : b.x + W / 2 + (e.incoming || 0);
+      const v = t ? b.y + H * 0.36 : b.y - 4;
+      const start = s ? y : y + 9,
+        end = t ? v : v - 9;
+      e.via = [[x, y], ...(s ? [] : [[x, start]]), [side, start], [side, end], ...(t ? [] : [[u, end]]), [u, v]];
+    } else {
+      const diff = b.col - a.col;
+      const bridgeLane = a.key !== b.key && a.lane !== undefined && b.lane !== undefined;
+      if (diff === 1 && !bridgeLane) continue;
+      const x = a.x + W,
+        y = a.y + H / 2 + (e.outgoing || 0),
+        u = b.x - 4,
+        v = b.y + H / 2 + (e.incoming || 0);
+      if (bridgeLane || diff < 1) {
+        const bridge = bridgeLane ? Math.max(a.lane, b.lane) : Math.min(a.y, b.y) - 9;
+        e.via = [
+          [x, y],
+          [x + 20, y],
+          [x + 20, bridge],
+          [u - 20, bridge],
+          [u - 20, v],
+          [u, v],
+        ];
+      } else if (diff <= 40) {
+        const path = [[x, y]];
+        let prev = y;
+        for (let i = 1; i < diff; i++) {
+          const ideal = y + ((v - y) * i) / diff;
+          const next = lane(a.col + i, ideal, v - y);
+          if (Math.abs(next - prev) < 0.5) continue;
+          const turn = x + (i - 1) * DX + (DX - W) / 2;
+          path.push([turn, prev], [turn, next]);
+          prev = next;
+        }
+        if (Math.abs(prev - v) >= 0.5) path.push([u - 28, prev], [u - 28, v]);
+        path.push([u, v]);
+        e.via = path;
+      }
+    }
+  }
+  return scene;
+}
+
+// Index items into a sparse grid. Long spans go into a separate list to bound memory.
+function spaceIndex(items, rect) {
+  const bins = new Map(),
+    long = [],
+    all = [],
+    side = 460;
+  for (const item of items) {
+    const box = rect(item),
+      entry = { item, box };
+    all.push(entry);
+    const x0 = Math.floor(box.x / side),
+      x1 = Math.floor((box.x + box.w) / side),
+      y0 = Math.floor(box.y / side),
+      y1 = Math.floor((box.y + box.h) / side);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 25) {
+      long.push(entry);
+      continue;
+    }
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) {
+        const id = x + ':' + y;
+        if (!bins.has(id)) bins.set(id, []);
+        bins.get(id).push(entry);
+      }
+  }
+  return (x, y, w, h) => {
+    const result = new Set();
+    const read = (entries) => {
+      if (entries)
+        for (const { item, box: b } of entries)
+          if (b.x + b.w >= x && b.x <= x + w && b.y + b.h >= y && b.y <= y + h) result.add(item);
+    };
+    if ((w / side + 2) * (h / side + 2) > Math.max(16, bins.size)) read(all);
+    else {
+      for (let i = Math.floor(x / side); i <= Math.floor((x + w) / side); i++)
+        for (let j = Math.floor(y / side); j <= Math.floor((y + h) / side); j++) read(bins.get(i + ':' + j));
+      read(long);
+    }
+    return result;
+  };
+}
+
+/*__VIEW_INTERFACE__*/
+// Kind answers "what is this node?" The border and status answer "what supports it?".
+// Keep these scales separate. Inspect only the recorded fields; no checker is run by the page.
+export const basisWords = new Map(
+  Object.entries({
+    'machine-proof': '机器证明',
+    'third-party-formal': '第三方形式化证明',
+    spec: '规范定义',
+    stated: '原文明示',
+    experiment: '实验验证',
+    computation: '计算或枚举',
+    'paper-proof': '文中证明',
+    'third-party-paper': '第三方论文',
+    heuristic: '建模假设',
+    textbook: '教科书',
+  }),
+);
+export const stateStyles = {
+  formal: { ink: '#087841', soft: '#ddf5e6', title: '形式化证明', hint: '已证明，且登记了机器可检查的证明' },
+  verified: { ink: '#245edb', soft: '#e7efff', title: '已验证', hint: '原文明示、引用、实测或计算等，有依据类型' },
+  uncertain: {
+    ink: '#955808',
+    stroke: '#b87505',
+    soft: '#fff2d7',
+    title: '未验证或有条件',
+    hint: '证据不足、含未证前提或仍待复评',
+  },
+  disputed: { ink: '#bd3344', soft: '#ffeaed', title: '存在争议', hint: '有冲突记录、反证或模拟撤回的影响' },
+  active: { ink: '#962267', stroke: '#ce609f', soft: '#ffedf7', title: '决策', hint: '记录决定，不代表效果已验证' },
+  open: { ink: '#343d51', soft: '#e9edf3', title: '待解答', hint: '石墨色虚线与问号表示仍然开放的问题' },
+  answered: { ink: '#495487', soft: '#e9ecfe', title: '已回答', hint: '有回答的问题' },
+  other: { ink: '#697989', soft: '#edf1f5', title: '其他状态', hint: '已撤回、弃用、放弃或自定义状态' },
+};
+const statuses = new Map(
+  Object.entries({
+    proven: '已证明',
+    verified: '已验证',
+    conditional: '有条件',
+    unverified: '未验证',
+    retracted: '已撤回',
+    active: '生效中',
+    inactive: '已弃用',
+    open: '待解答',
+    answered: '已回答',
+    dropped: '已放弃',
+  }),
+);
+const short = new Map([
+  ['third-party-formal', '第三方引用'],
+  ['third-party-paper', '论文引用'],
+  ['computation', '计算验证'],
+  ['machine-proof', '已验证'],
+]);
+export function stateOf(n, missing = false, simulation = '', caution = '') {
+  const status = n.effective || n.status;
+  const word = statuses.get(status) || status;
+  const result = (style, label = word, badge = label) => ({ style, label, badge, ...stateStyles[style] });
+  if (simulation) return result('disputed', simulation === n.id ? '模拟撤回' : '模拟受影响');
+  // A hypothetical override is never a proof. Keep its own badge even on a proven node.
+  if (isClaim(n) && (caution === '假设成立' || caution === '模拟成立')) return result('verified', caution);
+  if (isClaim(n) && caution === '假设未证') return result('uncertain', caution);
+  if (['retracted', 'inactive', 'dropped'].includes(status)) return result('other');
+  if (n.unresolved || n.conflictsWith?.length) return result('disputed', '存在争议');
+  if (missing || n.incomplete) return result('uncertain', '依据不全');
+  if (n.unreviewed) return result('uncertain', '待复评');
+  if (caution) return result('uncertain', caution);
+  if (n.conditional || status === 'conditional') return result('uncertain', '有条件');
+  if (n.kind === 'decision' && status === 'active') return result('active');
+  if (n.kind === 'question' && ['open', 'answered'].includes(status)) return result(status);
+  if (n.kind !== 'fact' && n.kind !== 'inference') return result('other');
+  if (status === 'proven') {
+    if (n.basis === 'third-party-formal') return result('verified', '引用形式化证明', '第三方引用');
+    if (
+      n.status !== 'proven' ||
+      n.basis !== 'machine-proof' ||
+      !n.verification?.some((v) => v.method === 'lean' && v.path && v.decl && !v.skipped)
+    )
+      return result('uncertain', '证明待核');
+    return result('formal', '形式化证明');
+  }
+  if (status === 'verified') {
+    if (!n.basis) return result('uncertain', '缺少依据');
+
+    return result('verified', word, short.get(n.basis) || basisWords.get(n.basis) || word);
+  }
+  return result(status === 'unverified' ? 'uncertain' : 'other');
+}
+export const isClaim = (n) => n && (n.kind === 'fact' || n.kind === 'inference');
+// The overlays are transient and never change n.status. Only facts and inferences
+// participate. A manual assumption blocks upstream uncertainty at that node.
+export function claimCautions(nodes, scene, ignored, forced = new Map()) {
+  const result = new Map(),
+    weak = new Set(),
+    cyclic = new Set(scene.unranked);
+  for (const n of nodes.values()) {
+    if (!isClaim(n)) continue;
+    if (forced.has(n.id)) {
+      const accepted = forced.get(n.id) === 'verified';
+      result.set(n.id, accepted ? '假设成立' : '假设未证');
+      if (!accepted) weak.add(n.id);
+      continue;
+    }
+    const current = stateOf(
+      n,
+      n.deps.some((d) => !nodes.has(d)),
+    );
+    // A stored conditional may lose its last weak premise in this simulation. Re-evaluate
+    // only when that premise can actually be followed in the snapshot.
+    const conditional = current.label === '有条件';
+    if (!conditional && current.style !== 'formal' && current.style !== 'verified') weak.add(n.id);
+    else if (cyclic.has(n.id) || ignored.has(n.basis)) {
+      weak.add(n.id);
+      result.set(n.id, cyclic.has(n.id) ? '依赖有环' : '暂不采信');
+    } else if (conditional) {
+      if (n.deps.some((id) => isClaim(nodes.get(id)))) result.set(n.id, '模拟成立');
+      else weak.add(n.id);
+    }
+  }
+  // Never upgrade an unexplained stored condition from an imported or partial graph.
+  // A promotion requires a real chain of accepted assumptions.
+  const reached = new Set();
+  for (const [id, value] of forced) if (value === 'verified' && isClaim(nodes.get(id))) reached.add(id);
+  for (const id of reached)
+    for (const child of scene.children.get(id) || []) {
+      if (isClaim(nodes.get(child)) && !weak.has(child)) reached.add(child);
+    }
+  for (const [id, label] of result)
+    if (label === '模拟成立' && !reached.has(id)) {
+      result.set(id, '有条件');
+      weak.add(id);
+    }
+  for (const id of weak) {
+    for (const child of scene.children.get(id) || []) {
+      if (!isClaim(nodes.get(child)) || weak.has(child) || forced.has(child)) continue;
+      result.set(child, '有条件');
+      weak.add(child);
+    }
+  }
+  return result;
+}
+export { statuses };
+
+// Drawing works in world coordinates. Only the canvas and the inspector are live DOM elements.
+const $ = (key) => document.getElementById(key);
+const canvas = $('canvas'),
+  ctx = canvas.getContext('2d', { alpha: true });
+const data = JSON.parse($('rg-data').textContent);
+$('rg-data').remove();
+const palette = {};
+for (const [kind, word] of Object.entries({ fact: '事实', inference: '推论', decision: '决策', question: '问题' })) {
+  palette[kind] = { word, ink: '#4b5f78', soft: '#e5edf7' };
+}
+const font = ' "Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+const monospace = ' Consolas,monospace';
+const compact = matchMedia('(max-width:960px)'),
+  reduced = matchMedia('(prefers-reduced-motion:reduce)');
+const camera = { x: 0, y: 0, k: 1, auto: true };
+let sw = 0,
+  sh = 0,
+  dpi = 1,
+  redraw = 0,
+  frames = 0;
+const asMap = (items) => new Map(items.map((n) => [n.id, n]));
+const emptyList = Object.freeze([]);
+function decodeNodes(items) {
+  for (const n of items) {
+    n.tags ??= emptyList;
+    n.targets ??= emptyList;
+    n.references ??= emptyList;
+    n.conflictsWith ??= emptyList;
+    n.verification ??= emptyList;
+  }
+  return items;
+}
+let nodes = asMap(decodeNodes(data.nodes)),
+  pairs = asMap(data.pairs),
+  map,
+  nearby,
+  segments,
+  areas;
+let selected = data.focus || nodes.keys().next().value || '',
+  hover = '',
+  highlight = '',
+  isolate = false,
+  related = new Set(),
+  blocked = new Set(),
+  simulation = '';
+let replay = null,
+  waiting = false,
+  newest = '',
+  stale = false;
+const born = new Map(),
+  changed = new Map(),
+  textCache = new Map();
+const inShow = (id) => !replay || replay.visible.has(id);
+const allowed = (id) => inShow(id) && map.points.has(id);
+const cardText = new WeakMap();
+let fullMap,
+  mode = nodes.size > 36 && data.focus ? 'around' : 'all',
+  anchor = selected,
+  manualDirection;
+const wantVertical = () => manualDirection ?? (sw > 0 && sw < 680);
+const caption = (n) => n.title || n.statement;
+let night = false;
+const nightColors = {
+  formal: ['#68df9d', '#134336'],
+  verified: ['#91bbff', '#1d3965'],
+  uncertain: ['#ffc260', '#463316'],
+  active: ['#ff91d3', '#512547'],
+  open: ['#e2e7ef', '#343e50'],
+  answered: ['#bdcaff', '#343862'],
+  disputed: ['#ff8b89', '#562c38'],
+  other: ['#b1bdce', '#2d3949'],
+};
+function themeState(s) {
+  const tone = night && nightColors[s.style];
+  return tone ? { ...s, ink: tone[0], stroke: tone[0], soft: tone[1] } : s;
+}
+const ignoredBasis = new Set();
+const forcedClaims = new Map();
+let cautions = new Map();
+function flag(n, print = false) {
+  const raw = stateOf(
+    n,
+    n.deps.some((id) => !nodes.has(id)),
+    blocked.has(n.id) ? simulation : '',
+    cautions.get(n.id),
+  );
+  return print ? raw : themeState(raw);
+}
+function walk(start, outgoing) {
+  const result = new Set(start ? [start] : []);
+  for (const id of result)
+    for (const other of (outgoing ? fullMap.children.get(id) : nodes.get(id)?.deps) || [])
+      if (nodes.has(other) && inShow(other)) result.add(other);
+  return result;
+}
+function markPaths() {
+  related = walk(selected, false);
+  for (const id of walk(selected, true)) related.add(id);
+  blocked = walk(simulation, true);
+}
+function frameBox(p) {
+  return { x: p.x, y: p.y, w: W, h: H };
+}
+function pathBox(e) {
+  const a = map.points.get(e.a),
+    b = map.points.get(e.b);
+  if (e.via && !map.portrait) {
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity;
+    for (const [x, y] of e.via) {
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+    return { x: left - 5, y: top - 5, w: right - left + 10, h: bottom - top + 10 };
+  }
+  if (map.portrait) return { x: 0, y: Math.min(a.y, b.y), w: map.bounds.w, h: Math.abs(a.y - b.y) + H };
+  return {
+    x: Math.min(a.x, b.x) - 32,
+    y: Math.min(a.y, b.y),
+    w: Math.abs(a.x - b.x) + W + 64,
+    h: Math.abs(a.y - b.y) + H,
+  };
+}
+function setScene(next) {
+  map = next;
+  nearby = spaceIndex(map.order, (id) => frameBox(map.points.get(id)));
+  segments = spaceIndex(map.edges, pathBox);
+  areas = spaceIndex(map.bands, (b) => b);
+  markPaths();
+  textCache.clear();
+}
+function screenPoint(x, y) {
+  return [(x - camera.x) / camera.k, (y - camera.y) / camera.k];
+}
+function readingScale() {
+  return map?.portrait ? Math.min(1, (sw - 16) / map.bounds.w) : 1;
+}
+function keepColumns() {
+  if (!map?.portrait) return;
+  const { w, h } = map.bounds;
+  const room = sh - 48;
+  if (w * camera.k <= sw) camera.x = (sw - w * camera.k) / 2;
+  else camera.x = Math.max(sw - w * camera.k - 20, Math.min(20, camera.x));
+  if (h * camera.k > room) camera.y = Math.max(room - h * camera.k, Math.min(7, camera.y));
+  else camera.y = (sh - 40 - h * camera.k) / 2;
+}
+function fit(all = false) {
+  if (!map || !sw || !sh) return;
+  camera.whole = all;
+  const b = map.bounds;
+  const pad = sw < 500 ? 6 : 20;
+  let k = Math.min(1, Math.max(80, sw - 2 * pad) / b.w, Math.max(70, sh - 2 * pad - 40) / b.h);
+  camera.auto = true;
+  if (!all && k < (map.portrait ? Math.min(0.63, readingScale()) : 0.53) && map.points.has(selected))
+    center(selected, readingScale());
+  else Object.assign(camera, { x: (sw - b.w * k) / 2 - b.x * k, y: (sh - 40 - b.h * k) / 2 - b.y * k, k });
+  requestDraw();
+}
+function center(id, k = camera.k) {
+  const p = map.points.get(id);
+  if (!p) return;
+  camera.whole = false;
+  Object.assign(camera, { k, x: sw / 2 - (p.x + W / 2) * k, y: (sh - 36) / 2 - (p.y + H / 2) * k });
+  keepColumns();
+  requestDraw();
+}
+function onScreen(id) {
+  const p = map.points.get(id);
+  if (!p) return false;
+  const x = p.x * camera.k + camera.x,
+    y = p.y * camera.k + camera.y;
+  return x > 5 && x + W * camera.k < sw - 5 && y > 5 && y + H * camera.k < sh - 16;
+}
+function zoom(k, x = sw / 2, y = sh / 2) {
+  const [gx, gy] = screenPoint(x, y);
+  k = Math.min(2.6, Math.max(1e-7, k));
+  Object.assign(camera, { auto: false, k, x: x - gx * k, y: y - gy * k });
+  requestDraw();
+}
+function resize() {
+  const old = sw,
+    h = sh;
+  sw = canvas.clientWidth;
+  sh = canvas.clientHeight;
+  if (old === sw && h === sh && dpi === Math.min(2, devicePixelRatio || 1)) return;
+  dpi = Math.min(2, devicePixelRatio || 1);
+  canvas.width = Math.round(sw * dpi);
+  canvas.height = Math.round(sh * dpi);
+  if (map && !replay && !!map.portrait !== wantVertical()) {
+    plan(true);
+    return;
+  }
+  if (camera.auto) fit(camera.whole);
+  else {
+    camera.x += (sw - old) / 2;
+    camera.y += (sh - h) / 2;
+    requestDraw();
+  }
+}
+function hit(x, y) {
+  if (!map) return '';
+  const [gx, gy] = screenPoint(x, y);
+  for (const id of nearby(gx, gy, 0, 0)) if (allowed(id)) return id;
+  return '';
+}
+function box(x, y, w, h, r, fill, border = '', weight = 1) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (border) {
+    ctx.lineWidth = weight;
+    ctx.strokeStyle = border;
+    ctx.stroke();
+  }
+}
+function shorten(text, width) {
+  const value = text.slice(0, 250).replace(/\s+/gu, ' ');
+  if (ctx.measureText(value).width <= width && value.length < 250) return value;
+  const chars = Array.from(value);
+  let lo = 0,
+    hi = chars.length;
+  while (lo < hi) {
+    const m = Math.ceil((lo + hi) / 2);
+    if (ctx.measureText(chars.slice(0, m).join('') + '…').width > width) hi = m - 1;
+    else lo = m;
+  }
+  return chars.slice(0, lo).join('') + '…';
+}
+function label(value, fontStyle, color, x, y, max, align = 'left') {
+  ctx.font = fontStyle;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  if (max) {
+    const key = fontStyle + '|' + max + '|' + value.slice(0, 251);
+    let text = textCache.get(key);
+    if (text === undefined) {
+      if (textCache.size > 4096) textCache.clear();
+      text = shorten(value, max);
+      textCache.set(key, text);
+    }
+    value = text;
+  }
+  ctx.fillText(value, x, y);
+}
+function dot(x, y, r, fill) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+function drawBand(b) {
+  const hue = night ? '#a0b7db' : bandColor(b.key);
+  box(b.x, b.y, b.w, b.h, 16, hue + '09', hue + '33', 0.9 / camera.k);
+  if (camera.k < 0.44) {
+    const size = Math.min(b.tiled ? 43 : 28, 10 / camera.k);
+    label(b.title, 'bold ' + size + 'px' + font, hue, b.x + 15, b.y + size, b.w - 30);
+    return;
+  }
+  box(b.x + 18, b.y + 14, 11, 3, 1.5, hue);
+  label(b.title, '600 13px' + font, hue, b.x + 36, b.y + 21, b.w - 52);
+}
+function bandColor(key) {
+  let h = 19;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return ['#43677d', '#47618c', '#676398', '#806748', '#55648c'][Math.abs(h) % 5];
+}
+function phase(id, now) {
+  const time = born.get(id);
+  if (time === undefined) return 1;
+  const t = Math.max(0, Math.min(1, (now - time) / 440));
+  return 1 - (1 - t) ** 3;
+}
+function pathWire(path, progress, ink, active) {
+  const [x, y] = path[0],
+    [u, v] = path.at(-1),
+    [prevX, prevY] = path.at(-2);
+  const dx = Math.sign(u - prevX),
+    dy = Math.sign(v - prevY);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  let length = 0;
+  for (let i = 1; i < path.length - 1; i++) {
+    const [a, b] = path[i - 1],
+      [p, q] = path[i],
+      [r, s] = path[i + 1];
+    const width = Math.hypot(p - a, q - b);
+    const rad = Math.min(9, width / 2, Math.hypot(r - p, s - q) / 2);
+    ctx.arcTo(p, q, r, s, rad);
+    length += width;
+  }
+  ctx.lineTo(u, v);
+  length += Math.hypot(u - prevX, v - prevY);
+  if (progress < 1) ctx.setLineDash([length * progress, length + 1]);
+  if (active && camera.k > 0.4) {
+    ctx.strokeStyle = night ? '#172333' : '#f7fbfa';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  }
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = Math.max((active || camera.k >= 0.37 ? 1 : 0.7) / camera.k, active ? 2 : 1.5);
+  ctx.stroke();
+  if (progress < 1) ctx.setLineDash([]);
+  else if (camera.k > 0.36) {
+    dot(x, y, 3, ink);
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(u + dx * 2, v + dy * 2);
+    ctx.lineTo(u - dx * 5 - dy * 4, v - dy * 5 + dx * 4);
+    ctx.lineTo(u - dx * 5 + dy * 4, v - dy * 5 - dx * 4);
+    ctx.fill();
+  }
+}
+function wire(e, now, active) {
+  const a = map.points.get(e.a),
+    b = map.points.get(e.b),
+    k = camera.k;
+  const progress = Math.min(phase(e.b, now) * 1.2, phase(e.a, now) * 1.2, 1);
+  if (!progress) return;
+  const ink = blocked.has(e.a)
+    ? night
+      ? '#ff9698'
+      : '#c04250'
+    : active
+      ? night
+        ? '#bad0f3'
+        : '#364e74'
+      : night
+        ? '#6c809c'
+        : '#94a9b2';
+  if (shapeView()) return pathWire(shapePath(e), progress, ink, active);
+  if (e.via) return pathWire(e.via, progress, ink, active);
+  if (map.portrait) {
+    ctx.save();
+    ctx.transform(0, 1, 1, 0, 0, 0);
+  }
+  const x = map.portrait ? a.y + H : a.x + W,
+    y = (map.portrait ? a.x + W / 2 : a.y + H / 2) + (e.outgoing || 0),
+    u = (map.portrait ? b.y : b.x) - 4,
+    v = (map.portrait ? b.x + W / 2 : b.y + H / 2) + (e.incoming || 0);
+  const reverse = u <= x;
+  // Draw the exact first part of a Bézier for a growing dependency.
+  const length = reverse ? 52 : Math.min(Math.max((u - x) * 0.52, 11), 200);
+  const c = x + length,
+    d = u - length,
+    t = progress,
+    s = 1 - t;
+  const px = s * s * s * x + 3 * s * s * t * c + 3 * s * t * t * d + t * t * t * u;
+  const py = y + (v - y) * t * t * (3 - 2 * t);
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x + (c - x) * t, y, s * s * x + 2 * s * t * c + t * t * d, y + t * t * (v - y), px, py);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = Math.max(1 / k, active ? 2 : 1.5);
+  if (reverse) ctx.setLineDash([4, 4]);
+  ctx.stroke();
+  if (reverse) ctx.setLineDash([]);
+  if (k > 0.37 && progress === 1) {
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(u + 2, v);
+    ctx.lineTo(u - 6, v - 4);
+    ctx.lineTo(u - 6, v + 4);
+    ctx.fill();
+    dot(x + 1, y, 3.2, ink);
+  }
+  if (map.portrait) ctx.restore();
+}
+// The same silhouettes are used in the topic thumbnails and at every zoom level.
+// At a sub-pixel scale there is no space for a question mark, so use a diamond.
+function statusMark(c, state, x, y, r, base) {
+  const color = state.stroke || state.ink;
+  c.beginPath();
+  if (state.style === 'active') {
+    c.moveTo(x - r * 0.65, y + r);
+    c.lineTo(x - r * 0.65, y - r);
+    c.lineTo(x + r, y - r);
+    c.lineTo(x + r * 0.65, y - r * 0.37);
+    c.lineTo(x + r, y + r * 0.23);
+    c.lineTo(x - r * 0.31, y + r * 0.23);
+    c.lineTo(x - r * 0.31, y + r);
+    c.closePath();
+  } else if (state.style === 'open' && r < 5) {
+    c.moveTo(x, y - r);
+    c.lineTo(x + r, y);
+    c.lineTo(x, y + r);
+    c.lineTo(x - r, y);
+    c.closePath();
+  } else {
+    c.arc(x, y, r, 0, 2 * Math.PI);
+  }
+  c.fillStyle = color;
+  c.fill();
+  if (state.style === 'uncertain') {
+    c.beginPath();
+    c.arc(x, y, r * 0.55, 0, 2 * Math.PI);
+    c.fillStyle = base;
+    c.fill();
+  } else if (state.style === 'open' && r >= 5) {
+    c.fillStyle = night ? '#142031' : '#fff';
+    c.font = 'bold ' + 1.7 * r + 'px' + font;
+    c.textAlign = 'center';
+    c.fillText('?', x, y + r * 0.62);
+  }
+}
+function card(n, p, now) {
+  const focus = n.id === selected,
+    moving = phase(n.id, now),
+    k = camera.k;
+  if (moving <= 0) return;
+  const type = palette[n.kind],
+    info = flag(n),
+    ink = info.ink,
+    strokeColor = info.stroke || ink;
+  const muted = highlight && highlight !== n.kind;
+  ctx.save();
+  if (muted) ctx.globalAlpha *= 0.29;
+  if (moving < 1) {
+    ctx.globalAlpha *= Math.min(1, moving * 1.8);
+    ctx.translate(p.x - 18 * (1 - moving), p.y + H / 2);
+    ctx.scale(0.78 + 0.22 * moving, 0.78 + 0.22 * moving);
+    ctx.translate(0, -H / 2);
+  } else ctx.translate(p.x, p.y);
+  if (shapeView()) {
+    shapeNode(n, info, focus, now);
+    ctx.restore();
+    return;
+  }
+  const updated = changed.get(n.id);
+  if (updated !== undefined) {
+    const t = Math.min(1, (now - updated) / 1050);
+    ctx.save();
+    ctx.globalAlpha *= 1 - t;
+    box(-9 * t, -9 * t, W + 18 * t, H + 18 * t, 15, '', ink, 4);
+    ctx.restore();
+  }
+  if (focus) box(-6, -6, W + 12, H + 12, 17, strokeColor + '38');
+  if (forcedClaims.has(n.id)) box(-5, -5, W + 10, H + 10, 16, '', strokeColor, 1.6 / k);
+  box(0, 3, W, H, 12, '#20304b0c');
+  const open = info.style === 'open';
+  const conditional = info.label === '有条件';
+  if (open) ctx.setLineDash([10 / k, 5 / k]);
+  else if (conditional) ctx.setLineDash([4 / k, 4 / k]);
+  const stroke = focus ? 3.4 : hover === n.id ? 3 : 2.35;
+  const surface = night ? '#1b2839' : '#ffffff';
+  box(0, 0, W, H, 12, focus ? info.soft : surface, strokeColor, Math.min(4.8, stroke / k));
+  if (open || conditional) ctx.setLineDash([]);
+  const tight = k < 0.8;
+  const captionType = n.provenance === 'claim' ? '主张' : type.word;
+  const size = tight ? 14 : 12;
+  box(9, 8, 56, 20, 6, focus ? surface : info.soft);
+  nodeShape(ctx, n.kind, 20, 18, 5.4);
+  ctx.fillStyle = ink;
+  ctx.fill();
+  label(captionType, '600 ' + size + 'px' + font, ink, 44, 23, 0, 'center');
+  label(n.id, '600 ' + size + 'px' + monospace, night ? '#bdcce0' : '#557076', 71, 23, 49);
+  statusMark(
+    ctx,
+    info,
+    W - 76,
+    18,
+    open || info.style === 'active' ? 8 : info.style === 'uncertain' ? 5.8 : 4.6,
+    focus ? info.soft : surface,
+  );
+  label(info.badge, '600 ' + (tight ? 13 : 12) + 'px' + font, ink, W - 65, 23, 60);
+  const style = '600 ' + (tight ? 17 : 15) + 'px' + font;
+  const value = caption(n).slice(0, 260).replace(/\s+/gu, ' ');
+  let lines = cardText.get(n);
+  if (!lines || lines.style !== style) {
+    ctx.font = style;
+    let first = shorten(value, W - 23),
+      second = '';
+    if (first !== value) {
+      first = first.slice(0, -1);
+      // Keep short words and numbers (e.g. 10, AGI) on one line.
+      if (
+        /[A-Za-z0-9]$/.test(first) &&
+        /^[A-Za-z0-9]/.test(value.slice(first.length)) &&
+        /[\s\u3000-\u9fff]/u.test(first)
+      )
+        first = first.replace(/[A-Za-z0-9]+$/u, '');
+      if (/^[,，、。:：!！?？)]/u.test(value.slice(first.length))) first = Array.from(first).slice(0, -1).join('');
+      second = shorten(value.slice(first.length).trimStart(), W - 23);
+    }
+    lines = { style, first, second };
+    cardText.set(n, lines);
+  }
+  label(lines.first, style, night ? '#f3f7ff' : '#142e35', 12, lines.second ? 49 : 58);
+  if (lines.second) label(lines.second, style, night ? '#f3f7ff' : '#142e35', 12, 70);
+  ctx.restore();
+}
+function requestDraw() {
+  if (!redraw) redraw = requestAnimationFrame(draw);
+}
+function draw(now) {
+  redraw = 0;
+  if (!map || !sw || !sh) return;
+  keepColumns();
+  const { x, y, k } = camera;
+  const shape = shapeView();
+  canvas.dataset.form = shape ? 'shapes' : 'cards';
+  canvas.dataset.labels = shape && k * W < 11 ? 'sparse' : 'all';
+  $('shapes').textContent = shape ? '卡片' : '形状';
+  $('shapes').title = shape ? '切换为卡片，回到可读大小' : '切换为形状，显示节点编号和短标题';
+  $('saveGraph').disabled = !!replay || !map.order.length;
+  const still = replay?.paused;
+  if (still) now = replay.paused;
+  for (const [id, start] of born) if (now - start >= 440) born.delete(id);
+  for (const [id, start] of changed) if (now - start >= 1050) changed.delete(id);
+  if (!$('overview').hidden) {
+    // The topic canvases own the visible drawing. Avoid painting the hidden graph as well.
+    canvas.dataset.drawn = '0';
+    canvas.dataset.frames = String(++frames);
+    canvas.dataset.animating = 'false';
+    return;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(k * dpi, 0, 0, k * dpi, x * dpi, y * dpi);
+  const bounds = [(-x - 12) / k, (-y - 12) / k, (sw + 24) / k, (sh + 24) / k];
+  const visible = nearby(...bounds);
+  if (k > 0.09 && !replay && !highlight) for (const b of areas(...bounds)) drawBand(b);
+  if (k > 0.09) {
+    const bright = [],
+      direct = [];
+    for (const e of segments(...bounds)) {
+      if (!allowed(e.a) || !allowed(e.b)) continue;
+      if (e.a === selected || e.b === selected) direct.push(e);
+      else if (related.has(e.a) && related.has(e.b)) bright.push(e);
+      else wire(e, now, false);
+    }
+    if (bright.length) {
+      ctx.globalAlpha = 0.67;
+      for (const e of bright) wire(e, now, true);
+      ctx.globalAlpha = 1;
+    }
+    for (const e of direct) wire(e, now, true);
+  }
+  let shown = 0;
+  for (const id of visible)
+    if (allowed(id)) {
+      card(nodes.get(id), map.points.get(id), now);
+      shown++;
+    }
+  if (drag?.target && drag.scene === map) {
+    ctx.save();
+    ctx.globalAlpha = 0.78;
+    card(nodes.get(drag.id), drag.target, now);
+    if (drag.taken) box(drag.target.x, drag.target.y, W, H, 12, '#bd334422', '#bd3344', 2 / k);
+    ctx.restore();
+  }
+  if (!nodes.size) {
+    ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
+    label(
+      data.revision || data.hosted ? '等待第一个节点…' : '这张图还没有节点',
+      '14px' + font,
+      '#607775',
+      sw / 2,
+      sh / 2,
+      0,
+      'center',
+    );
+  }
+  if (map.portrait && map.bounds.h * k > sh + 12) {
+    ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
+    const h = sh - 52,
+      total = map.bounds.h * k;
+    const thumb = Math.max(15, (h * h) / total);
+    box(sw - 5, 4 + Math.max(0, Math.min(1, -y / (total - h))) * (h - thumb), 3, thumb, 2, '#458a8280');
+  }
+  $('ratio').textContent = k < 0.01 ? '<1%' : Math.round(k * 100) + '%';
+  canvas.dataset.drawn = String(shown);
+  canvas.dataset.frames = String(++frames);
+  canvas.dataset.animating = String(!still && born.size + changed.size > 0);
+  if (!still && (born.size || changed.size)) requestDraw();
+}
+
+// The inspector and searchable list are also usable without pointing at the canvas.
+function make(tag, cls = '', text = '') {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.textContent = text;
+  return el;
+}
+function icon(key) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'svg'),
+    use = document.createElementNS(ns, 'use');
+  el.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#i-' + key);
+  el.append(use);
+  return el;
+}
+function tone(el, kind) {
+  el.style.setProperty('--tone', palette[kind].ink);
+  el.style.setProperty('--light', palette[kind].soft);
+  return el;
+}
+function applyState(el, state) {
+  state = themeState(state);
+  el.dataset.state = state.style;
+  el.style.setProperty('--stroke', state.stroke || state.ink);
+  el.style.setProperty('--tone', state.ink);
+  el.style.setProperty('--light', state.soft);
+  return el;
+}
+function drawLegend() {
+  const counts = new Map(),
+    visible = new Map();
+  for (const n of nodes.values()) {
+    const key = flag(n).style;
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (allowed(n.id)) visible.set(key, (visible.get(key) || 0) + 1);
+  }
+  const root = $('legendList');
+  root.replaceChildren(make('p', 'keyHint', '边框表示节点当前状态。右侧数字为当前范围 / 全图。'));
+  for (const [key, description] of Object.entries(stateStyles)) {
+    if (!counts.has(key) && !['formal', 'verified', 'uncertain'].includes(key)) continue;
+    const row = applyState(make('section', 'legendRow'), { ...description, style: key });
+    const body = make('div');
+    body.append(make('b', '', description.title), make('p', '', description.hint));
+    row.append(make('i'), body, make('span', '', (visible.get(key) || 0) + ' / ' + (counts.get(key) || 0)));
+    root.append(row);
+  }
+  root.append(make('p', 'keyHint', '状态来自图谱记录。打开网页不会重新执行证明或实验。琥珀色短虚线表示前提尚未满足。'));
+}
+$('legend').onclick = () => {
+  drawLegend();
+  $('key').showModal();
+  $('key').scrollTop = 0;
+};
+$('closeKey').onclick = () => $('key').close();
+$('key').onclick = (e) => {
+  if (e.target === $('key')) $('key').close();
+};
+function showEvidence(n, root, state) {
+  const basis = basisWords.get(n.basis) || n.basis;
+  const isClaim = n.kind === 'fact' || n.kind === 'inference';
+  const proof = n.verification;
+  if (!basis && !n.evidence && !proof.length && (!isClaim || !['verified', 'proven', 'conditional'].includes(n.status)))
+    return;
+  const panel = applyState(make('section', 'basis'), state);
+  const header = make('div', 'basisHead');
+  header.append(make('span', '', '依据类型'), make('b', '', basis || '未填写'));
+  if (n.basis && basis !== n.basis) header.append(make('code', '', n.basis));
+  panel.append(header);
+  if (n.evidence) {
+    panel.append(make('h3', '', '证据 / 来源'), make('p', 'copy', n.evidence));
+  } else if (!proof.length) {
+    const text =
+      n.basis === 'stated'
+        ? '原图只标注了原文明示，未附逐条引文或页码。'
+        : n.deps.length
+          ? '未单列证据，可沿下方依赖核对。'
+          : '原图未附单独的证据或出处。';
+    panel.append(make('p', 'basisNote', text));
+  }
+  if (proof.length) {
+    panel.append(make('h3', '', '登记的形式化验证'));
+    for (const v of proof) {
+      const label = [v.method, v.decl, v.path, v.skipped ? '登记为跳过' : ''].filter(Boolean).join(' · ');
+      panel.append(make('p', 'copy', label || '条目未填写'));
+    }
+    panel.append(make('p', 'basisNote', '页面只读取登记信息，没有重新执行检查。'));
+  }
+  root.append(panel);
+}
+
+function action(label, fn, cls = '') {
+  const button = make('button', cls, label);
+  button.type = 'button';
+  button.addEventListener('click', fn);
+  return button;
+}
+function row(id) {
+  const n = nodes.get(id);
+  if (!n) return make('p', 'small', id + ' · 未包含在本图');
+  const button = action(
+    '',
+    () => {
+      if ($('directory').open) $('directory').close();
+      if ($('trustDialog').open) $('trustDialog').close();
+
+      choose(id, true, true);
+    },
+    'linkRow',
+  );
+  button.dataset.node = id;
+  button.title = caption(n);
+  button.append(icon(n.kind), make('span', 'txt', caption(n)), make('span', 'refId', id), icon('next'));
+  button.setAttribute('aria-label', palette[n.kind].word + ' ' + id + ' ' + caption(n) + ' ' + flag(n).label);
+  return applyState(button, flag(n));
+}
+function describeGraph() {
+  const root = $('description');
+  root.replaceChildren();
+  root.append(
+    make('h2', '', data.title),
+    make('p', 'small', nodes.size + ' 个节点 · ' + fullMap.edges.length + ' 条依赖'),
+  );
+  if (data.question) root.append(make('h3', '', '这张图要回答什么'), make('p', 'copy', data.question));
+  if (data.note) root.append(make('h3', '', '原图说明'), make('p', 'copy', data.note));
+}
+$('info').onclick = () => {
+  describeGraph();
+  $('about').showModal();
+};
+$('closeAbout').onclick = () => $('about').close();
+$('about').onclick = (e) => {
+  if (e.target === $('about')) $('about').close();
+};
+function showDetail(open) {
+  $('detail').hidden = !open;
+  const word = open ? '收起详情' : '展开详情';
+  $('wide').title = word;
+  $('wide').setAttribute('aria-label', word);
+}
+function inspector(keepScroll = false) {
+  const n = nodes.get(selected),
+    root = $('content');
+  const hadContent = root.childElementCount > 0;
+  const scroll = keepScroll ? root.scrollTop : 0;
+  root.replaceChildren();
+  $('prev').disabled = $('next').disabled = (replay?.visible.size ?? map.order.length) < 2;
+  if (!n || !inShow(selected)) {
+    root.append(make('p', 'copy', '点击节点查看它的依据和后续影响。'));
+    return;
+  }
+  const state = flag(n),
+    meta = make('div', 'meta'),
+    badge = applyState(make('span', 'tag'), state);
+  badge.append(icon(n.kind), n.provenance === 'claim' ? '主张' : palette[n.kind].word);
+  meta.append(badge, make('span', 'code', n.id), applyState(make('span', 'state', state.label), state));
+  root.append(meta, make('h2', '', caption(n)));
+  if (n.title && n.statement !== n.title) root.append(make('p', 'copy', n.statement));
+  showEvidence(n, root, state);
+  if (isClaim(n) && !replay) claimControls(n, root);
+  const defaultNote = statuses.get(n.status) ?? n.status;
+  const effectiveNote = statuses.get(n.effective) ?? n.effective;
+  if (n.status !== n.effective || (state.label !== effectiveNote && state.style !== 'formal'))
+    root.append(
+      make(
+        'p',
+        'small',
+        '记录状态为「' +
+          defaultNote +
+          '」' +
+          (n.status === n.effective ? '' : '，原图有效状态为「' + effectiveNote + '」'),
+      ),
+    );
+  const warning = (t) => root.append(make('p', 'warning', t));
+  if (cautions.get(n.id) === '暂不采信') warning('已暂时取消对这类依据的信任，可在「依据采信」里恢复。');
+  if (cautions.get(n.id) === '模拟成立') warning('只在当前假设下成立，原图仍标有条件。');
+  if (cautions.get(n.id) === '有条件') warning('有前提尚未得到支持。可沿直接依据逐条核对。');
+  if (blocked.has(n.id))
+    warning(
+      n.id === simulation
+        ? '模拟中。假设此节点不再可信，红色边框标出需要复查的节点。原图未改动。'
+        : '此节点依赖模拟撤回的 ' + simulation + '。它可能还有其他依据，需重新判断。',
+    );
+  if (n.unresolved || n.conflictsWith.length)
+    warning('存在' + (n.unresolved ? n.unresolved + ' 条未解决的反证' : '冲突记录') + '，请先核对原始记录。');
+  if (n.incomplete || n.deps.some((id) => !nodes.has(id))) warning('有依据或引用缺失，不能在此图中完整核查。');
+  if (n.unreviewed) warning('这条内容尚未复评，使用前需要核实。');
+  if (n.estimated) warning('这里记录的是估算值。请核对原始读数和误差范围，不能直接当作精确值比较。');
+  if (map.unranked.includes(n.id)) warning('存在依赖环，或上游有环。此处排列不代表可推出的顺序。');
+  const pair = pairs.get(selected);
+  if (pair && n.deps.every(inShow)) {
+    const cmp = make('section', 'comparison'),
+      line = make('div', 'line');
+    line.append(
+      make('span', '', pair.values[0]),
+      icon('arrow'),
+      make('span', '', pair.values[1]),
+      make('b', '', pair.delta.replace(/^-/u, '−')),
+    );
+    cmp.append(make('h3', '', pair.metric + ' · 观测差值'), line);
+    if (pair.changes.length) {
+      const changes = pair.changes.map(
+        (d) => (d.key || '条件') + ' ' + (d.left ?? '未填') + ' → ' + (d.right ?? '未填'),
+      );
+      cmp.append(make('p', '', changes.join('，') + '。'));
+    } else cmp.append(make('p', '', '记录中未列出不同的条件。'));
+    root.append(cmp);
+  }
+  function field(title, value) {
+    if (!value) return;
+    const box = make('div', 'field');
+    box.append(make('h3', '', title), make('p', 'copy', value));
+    root.append(box);
+  }
+  field('观测条件', n.conditions);
+
+  function block(title, links) {
+    const ids = links.filter((id) => id && inShow(id));
+    if (!ids.length) return;
+    const el = make('section', 'block'),
+      head = make('h3', '', title);
+    head.append(make('span', '', String(ids.length)));
+    el.append(head);
+    root.append(el);
+    let index = 0;
+    const more = action('展开更多', append);
+    function append() {
+      more.remove();
+      const end = Math.min(ids.length, index + 30);
+      while (index < end) el.append(row(ids[index++]));
+      if (index < ids.length) el.append(more);
+    }
+    append();
+  }
+  block('直接依据', n.deps);
+  block('冲突记录', n.conflictsWith);
+  block('用到这条内容的节点', fullMap.children.get(n.id) || []);
+  block('要解决的问题', n.targets);
+  block(
+    '尝试解答这个问题的节点',
+    (targeting.get(n.id) || []).filter((id) => id !== n.answeredBy),
+  );
+  block('参考', n.references);
+  block('引用这条内容的节点', citing.get(n.id) || []);
+  block('回答', [n.answeredBy]);
+  block('替代它的节点', [n.replacedBy]);
+  block('撤回理由', [n.retractedBy]);
+  const notes = [...new Set([domainOf(n), ...n.tags].filter(Boolean))];
+  const sub = new Map(
+    Object.entries({
+      observation: '观察记录',
+      measurement: '实测',
+      context: '背景资料',
+      claim: '原文主张',
+      deductive: '演绎推理',
+      defeasible: '可废止推理',
+      human: '人为决策',
+      agent: '自动决策',
+    }),
+  );
+  for (const key of [n.provenance, n.derivation, n.by]) if (key) notes.push(sub.get(key) || key);
+  if (!replay && nodes.size > 16 && (selected !== anchor || mode !== 'around'))
+    root.append(
+      action(
+        '以 ' + n.id + ' 为中心查看',
+        () => {
+          changeScope('around', n.id);
+          if (compact.matches) showDetail(false);
+        },
+        'focusAction',
+      ),
+    );
+  if (n.sourceCount) notes.push(n.sourceCount + ' 条来源记录');
+  if (notes.length) root.append(make('p', 'small', notes.join(' · ')));
+  if (!replay && (simulation || fullMap.children.get(n.id)?.length)) {
+    const simulate = action(simulation ? '结束撤回模拟' : '模拟撤回，查看影响', () => {
+      simulation = simulation ? '' : selected;
+      markPaths();
+      inspector(true);
+      sync();
+      requestDraw();
+      if (simulation)
+        notice('模拟撤回 ' + simulation + '，影响 ' + (blocked.size - 1) + ' 个后续节点。不会改写图谱。', 5000);
+      else notice('已结束模拟');
+    });
+    simulate.id = 'simulate';
+    root.append(simulate);
+  }
+  if (hadContent) root.scrollTop = scroll;
+}
+function choose(id, reveal = true, locate = false) {
+  if (!id || !nodes.has(id) || !map || !inShow(id)) return;
+  if (!replay && (mode === 'overview' || !map.points.has(id))) changeScope(nodes.size > 36 ? 'around' : 'all', id);
+  const different = selected !== id;
+  selected = id;
+  if (different && !replay) {
+    const choices = $('scope').options;
+    if (choices[1] && mode !== 'around') choices[1].textContent = id + ' 附近';
+    if (choices[2] && mode !== 'chain') choices[2].textContent = id + ' 的推理链';
+  }
+  markPaths();
+  if (reveal) showDetail(true);
+  if (locate && (!onScreen(id) || camera.k < 0.6)) {
+    camera.auto = false;
+    center(id, Math.max(readingScale(), camera.k));
+  }
+  if (id === newest) $('follow').hidden = true;
+  inspector();
+  sync();
+  requestDraw();
+}
+function step(offset) {
+  if (!map) return;
+  const order = map.order;
+  const i = order.indexOf(selected);
+  for (let j = 1; j <= order.length; j++) {
+    const id = order[(i + j * offset + order.length) % order.length];
+    if (allowed(id)) {
+      choose(id, true, true);
+      return;
+    }
+  }
+}
+let toast;
+function notice(text, ms = 3000) {
+  clearTimeout(toast);
+  $('message').textContent = text;
+  $('message').hidden = false;
+  toast = setTimeout(() => ($('message').hidden = true), ms);
+}
+const typeButtons = new Map();
+for (const [kind, type] of Object.entries(palette)) {
+  const btn = tone(
+    action('', () => {
+      highlight = highlight === kind ? '' : kind;
+      sync();
+      requestDraw();
+    }),
+    kind,
+  );
+  btn.title = '突出显示' + type.word;
+  btn.append(icon(kind), type.word, make('span'));
+  typeButtons.set(kind, btn);
+  $('types').append(btn);
+}
+let totals = {},
+  edgeCount = 0;
+function recount() {
+  totals = {};
+  edgeCount = 0;
+  for (const id of replay?.visible ?? map.order) {
+    const n = nodes.get(id);
+    totals[n.kind] = (totals[n.kind] || 0) + 1;
+    for (const d of n.deps) if (map.points.has(d) && inShow(d)) edgeCount++;
+  }
+}
+function sync() {
+  showOverview();
+  const total = replay?.visible.size ?? map.order.length;
+  for (const [kind, button] of typeButtons) {
+    button.setAttribute('aria-pressed', String(highlight === kind));
+    button.lastChild.textContent = totals[kind] ?? 0;
+    button.disabled = !totals[kind] && highlight !== kind;
+  }
+  $('scope').disabled = !!replay;
+  $('isolate').disabled = !selected || !!replay;
+  $('isolate').textContent = isolate ? '退出关联' : '只看关联';
+  $('direction').title = map.portrait ? '切换为横向' : '切换为纵向';
+  $('direction').setAttribute('aria-label', $('direction').title);
+  $('direction').querySelector('svg').style.transform = map.portrait ? '' : 'rotate(90deg)';
+  $('isolate').setAttribute('aria-pressed', String(isolate));
+  $('play').disabled = !nodes.size || !map;
+  $('play').replaceChildren(
+    icon(replay && !replay.paused ? 'pause' : 'play'),
+    replay ? (replay.paused ? '继续回放' : '暂停回放') : '回放生长',
+  );
+  $('progress').hidden = $('reset').hidden = !replay;
+  $('hint').hidden = !!replay;
+  $('legend').hidden = !!replay;
+  syncTrust();
+  if ($('key').open) drawLegend();
+  if (replay) $('progress').textContent = total + ' / ' + map.order.length;
+  $('counts').textContent =
+    mode === 'all' ? total + ' 个节点 · ' + edgeCount + ' 条依赖' : '当前 ' + total + ' / ' + nodes.size + ' 个节点';
+  canvas.dataset.scope = mode;
+  canvas.dataset.orientation = map.portrait ? 'vertical' : 'horizontal';
+  canvas.dataset.selected = selected;
+  canvas.dataset.total = String(total);
+  canvas.dataset.groups = String(map?.bands.length ?? 0);
+  canvas.dataset.replay = replay ? (replay.paused ? 'paused' : 'playing') : 'done';
+}
+let results = [],
+  matchCount = 0;
+const searchText = new WeakMap();
+function terms(n) {
+  if (!searchText.has(n))
+    searchText.set(
+      n,
+      [
+        n.id,
+        n.title,
+        n.statement,
+        n.domain,
+        n.domainLabel,
+        ...n.tags,
+        n.conditions,
+        n.evidence,
+        n.basis,
+        basisWords.get(n.basis),
+        statuses.get(n.status),
+        palette[n.kind].word,
+        n.status,
+      ]
+        .join(' ')
+        .toLowerCase(),
+    );
+  return searchText.get(n);
+}
+function emptyFilter() {
+  return { term: '', kind: new Set(), domain: new Set(), status: new Set(), basis: new Set() };
+}
+let activeFilter = emptyFilter(),
+  draftFilter = emptyFilter();
+function facet(n, key) {
+  return key === 'domain' ? domainOf(n) : n[key] || '';
+}
+function inFilter(n, f) {
+  if (f.term && !terms(n).includes(f.term)) return false;
+  for (const k of ['kind', 'status', 'domain', 'basis']) if (f[k].size && !f[k].has(facet(n, k))) return false;
+  return true;
+}
+function listFilters() {
+  const root = $('filters');
+  root.replaceChildren();
+  if (root.hidden) return;
+  for (const [key, label] of [
+    ['kind', '类型'],
+    ['status', '记录状态'],
+    ['basis', '依据类型'],
+    ['domain', '主题'],
+  ]) {
+    const values = new Map();
+    for (const n of nodes.values())
+      if (inShow(n.id)) {
+        const v = facet(n, key);
+        values.set(v, (values.get(v) || 0) + 1);
+      }
+    if (values.size < 2 && !draftFilter[key].size) continue;
+    const group = make('div', 'filterGroup');
+    group.append(make('strong', '', label));
+    for (const [v, count] of values) {
+      const title =
+        key === 'status' ? statuses.get(v) : key === 'kind' ? palette[v].word : key === 'basis' ? basisWords.get(v) : v;
+      const btn = action((title || v || '未填写') + ' ' + count, () => {
+        const set = draftFilter[key];
+        if (set.has(v)) set.delete(v);
+        else set.add(v);
+        btn.setAttribute('aria-pressed', String(set.has(v)));
+        search();
+      });
+      btn.dataset.field = key;
+      btn.dataset.value = v;
+      btn.setAttribute('aria-pressed', String(draftFilter[key].has(v)));
+      group.append(btn);
+    }
+    root.append(group);
+  }
+}
+$('filtersBtn').onclick = () => {
+  $('filters').hidden = !$('filters').hidden;
+  $('filtersBtn').setAttribute('aria-expanded', String(!$('filters').hidden));
+  listFilters();
+};
+$('clearFilters').onclick = () => {
+  draftFilter = emptyFilter();
+  $('query').value = '';
+  listFilters();
+  search();
+};
+$('applyFilter').onclick = () => {
+  if (replay || !results.length) return;
+  activeFilter = draftFilter;
+  $('directory').close();
+  changeScope(results.length === nodes.size ? 'all' : 'filter', results.includes(selected) ? selected : results[0]);
+  if (compact.matches) showDetail(false);
+};
+function search() {
+  const term = $('query').value.trim().toLowerCase();
+  draftFilter.term = term;
+  results = [];
+  matchCount = 0;
+  for (const n of nodes.values()) if (inShow(n.id) && inFilter(n, draftFilter)) results.push(n.id);
+  const exact = results.findIndex((id) => id.toLowerCase() === term);
+  if (exact > 0) results.unshift(...results.splice(exact, 1));
+  $('results').replaceChildren();
+  $('results').scrollTop = 0;
+  $('resultCount').textContent = '找到 ' + results.length + ' 个节点' + (replay ? ' · 仅含已出现的节点' : '');
+  $('applyFilter').hidden = !!replay;
+  $('applyFilter').disabled = !results.length;
+  $('applyFilter').textContent = results.length === nodes.size ? '全部节点' : '只看这 ' + results.length + ' 条';
+  const count = draftFilter.status.size + draftFilter.kind.size + draftFilter.domain.size + draftFilter.basis.size;
+  $('filtersBtn').textContent = count ? '筛选 · ' + count : '筛选';
+  addResults();
+}
+function addResults() {
+  const el = $('results'),
+    n = Math.min(matchCount + 50, results.length);
+  while (matchCount < n) el.append(row(results[matchCount++]));
+  if (n < results.length) {
+    const next = action('加载更多', () => {
+      next.remove();
+      addResults();
+    });
+    el.append(next);
+  }
+}
+function directory() {
+  if (replay && !replay.paused) toggleReplay();
+  draftFilter = mode === 'filter' ? structuredClone(activeFilter) : emptyFilter();
+  $('query').value = draftFilter.term;
+  $('filters').hidden = mode !== 'filter';
+  $('filtersBtn').setAttribute('aria-expanded', String(!$('filters').hidden));
+  listFilters();
+  search();
+  $('directory').showModal();
+  $('query').focus();
+}
+$('query').addEventListener('input', search);
+$('directory').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (results.length) $('results').querySelector('button')?.click();
+});
+$('directory').querySelector('form button').type = 'button';
+$('directory').querySelector('form button').onclick = () => $('directory').close();
+$('directory').onclose = () => {
+  if (!$('directory').open) {
+    results = [];
+    $('results').replaceChildren();
+    $('filters').replaceChildren();
+  }
+};
+$('key').onclose = () => {
+  if (!$('key').open) {
+    $('legendList').replaceChildren();
+  }
+};
+$('about').onclose = () => {
+  if (!$('about').open) $('description').replaceChildren();
+};
+$('directory').addEventListener('click', (e) => {
+  if (e.target === $('directory')) $('directory').close();
+});
+$('search').onclick = $('list').onclick = directory;
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('wide').onclick = () => showDetail($('detail').hidden);
+$('closeDetail').onclick = () => {
+  showDetail(false);
+  canvas.focus();
+};
+compact.addEventListener('change', () => showDetail(!compact.matches));
+$('isolate').onclick = () => {
+  changeScope(isolate ? 'all' : 'chain');
+};
+$('follow').onclick = () => {
+  highlight = '';
+  choose(newest, true, true);
+};
+
+// Trust is a view-local experiment. Never update the underlying graph or send it over SSE.
+const paperKeys = ['third-party-formal', 'third-party-paper'];
+let trustList = null;
+function syncTrust() {
+  const n = ignoredBasis.size + forcedClaims.size;
+  $('trust').disabled = !map || !!replay;
+  $('trust').querySelector('span').textContent = n ? '采信模拟 · ' + n : '依据采信';
+  $('trust').classList.toggle('assumption', n > 0);
+  $('trust').title = n ? '正在模拟，点此修改或恢复原判' : '选择采信哪些证据，查看对推论的影响';
+  $('trustAll').disabled = !n;
+}
+function grade(n, overlay) {
+  const state = stateOf(
+    n,
+    n.deps.some((id) => !nodes.has(id)),
+    '',
+    overlay.get(n.id),
+  );
+  return state.style === 'formal' || state.style === 'verified' ? '成立' : state.label === '有条件' ? '有条件' : '未证';
+}
+function changedGrades(before, after) {
+  const changed = [];
+  for (const n of nodes.values()) {
+    if (!isClaim(n) || before.get(n.id) === after.get(n.id)) continue;
+    if (grade(n, before) !== grade(n, after)) changed.push(n.id);
+  }
+  return changed;
+}
+function reconsider(except) {
+  const before = cautions;
+  simulation = '';
+  markPaths();
+  cautions = claimCautions(nodes, fullMap, ignoredBasis, forcedClaims);
+  sync();
+  inspector(true);
+  requestDraw();
+  if ($('trustDialog').open) basisSettings();
+  const changed = changedGrades(before, cautions).filter((id) => id !== except);
+  if (except) notice('已调整 ' + except + '，另有 ' + changed.length + ' 条事实或推论改变状态');
+}
+function claimControls(n, root) {
+  const section = make('section', 'claimControls');
+  const head = make('div', 'trustHeading');
+  head.append(make('strong', '', '单条采信'), action('全图设置', openTrust));
+  const buttons = make('div', 'assume');
+  const current = forcedClaims.get(n.id) || 'auto';
+  for (const [v, label] of [
+    ['auto', '跟随图谱'],
+    ['verified', '假设成立'],
+    ['unverified', '假设未证'],
+  ]) {
+    const btn = action(label, () => {
+      if (v === 'auto') forcedClaims.delete(n.id);
+      else forcedClaims.set(n.id, v);
+      reconsider(n.id);
+      $('content').querySelector('.assume [aria-pressed=true]')?.focus({ preventScroll: true });
+    });
+    btn.dataset.value = v;
+    btn.setAttribute('aria-pressed', String(current === v));
+    buttons.append(btn);
+  }
+  section.append(head, buttons);
+  if (current !== 'auto')
+    section.append(
+      make(
+        'p',
+        'keyHint',
+        current === 'verified'
+          ? '只在本页当作已验证。上游的未证状态到此为止，不产生证明。'
+          : '只在本页当作未验证。依赖它的结论会重新计算。',
+      ),
+    );
+  root.append(section);
+}
+function trustRows(title, ids) {
+  const el = $('trustLinks');
+  el.replaceChildren();
+  el.hidden = !ids;
+  if (!ids) return;
+  const head = make('div', 'trustHeading');
+  head.append(
+    make('strong', '', title + ' · ' + ids.length),
+    action('收起', () => {
+      trustList = null;
+      trustRows('', null);
+    }),
+  );
+  el.append(head);
+  let index = 0;
+  const more = action('展开更多', append);
+  function append() {
+    more.remove();
+    const end = Math.min(ids.length, index + 30);
+    while (index < end) el.append(row(ids[index++]));
+    if (index < ids.length) el.append(more);
+  }
+  append();
+}
+function basisSettings() {
+  const groups = new Map(),
+    tally = { 成立: 0, 有条件: 0, 未证: 0 };
+  let noBasis = 0;
+  for (const n of nodes.values()) {
+    if (!isClaim(n)) continue;
+    tally[grade(n, cautions)]++;
+    if (!n.basis) {
+      noBasis++;
+      continue;
+    }
+    if (!groups.has(n.basis)) groups.set(n.basis, []);
+    groups.get(n.basis).push(n.id);
+  }
+  for (const key of ignoredBasis) if (!groups.has(key)) groups.set(key, []);
+  const summary = $('trustSummary');
+  summary.replaceChildren();
+  for (const [name, count] of Object.entries(tally)) {
+    const item = make('div');
+    item.append(make('b', '', String(count)), make('span', '', name));
+    summary.append(item);
+  }
+  const thirdParty = paperKeys.filter((k) => groups.has(k));
+  const ignore = $('ignorePapers');
+  ignore.hidden = !thirdParty.length;
+  const restore = thirdParty.every((k) => ignoredBasis.has(k));
+  ignore.textContent = restore ? '恢复第三方' : '暂不采信第三方';
+  ignore.onclick = () => {
+    for (const k of thirdParty)
+      if (restore) ignoredBasis.delete(k);
+      else ignoredBasis.add(k);
+    reconsider();
+  };
+  const hint =
+    (thirdParty.length ? '' : '本图没有第三方论文或第三方形式化引用。') +
+    (noBasis ? noBasis + ' 条未标依据类型。' : '') +
+    '点条数查看原节点。单条假设优先于类别设置。';
+  $('trustHint').textContent = hint;
+  const box = $('basisChoices');
+  const previouslyFocused = document.activeElement?.value;
+  box.replaceChildren();
+  const ordered = [...new Set([...basisWords.keys(), ...groups.keys()])].filter((k) => groups.has(k));
+  trustRows('', null);
+  let pos = 0;
+  for (const key of ordered) {
+    const title = basisWords.get(key) || key,
+      ids = groups.get(key);
+    const item = make('div', 'basisChoice'),
+      label = make('label'),
+      check = make('input');
+    check.type = 'checkbox';
+    check.value = key;
+    check.checked = !ignoredBasis.has(key);
+    check.setAttribute('aria-label', '采信' + title);
+    const set = new Set(ignoredBasis);
+    if (check.checked) set.add(key);
+    else set.delete(key);
+    const preview = () => changedGrades(cautions, claimCautions(nodes, fullMap, set, forcedClaims));
+    const affected = pos++ < 12 ? preview() : null;
+    check.onchange = () => {
+      if (check.checked) ignoredBasis.delete(key);
+      else ignoredBasis.add(key);
+      trustList = null;
+      reconsider();
+    };
+    const name = make('span', 'basisName', title);
+    if (basisWords.has(key)) name.append(make('code', '', key));
+    label.append(check, name);
+    function reveal(changes) {
+      trustList = { key, changes };
+      trustRows(changes ? '切换后改变状态' : title, changes ? affected || preview() : ids);
+      $('trustLinks').scrollIntoView({ block: 'nearest' });
+    }
+    const show = action(ids.length + ' 条', () => reveal(false), 'seeBasis');
+    show.setAttribute('aria-label', '查看' + title + '的 ' + ids.length + ' 条记录');
+    const impact = action(affected ? '影响 ' + affected.length : '查看影响', () => reveal(true), 'impact');
+    impact.disabled = affected?.length === 0;
+    impact.title = check.checked ? '取消此类采信后，会改变状态的节点' : '恢复此类采信后，会改变状态的节点';
+    item.append(label, show, impact);
+    box.append(item);
+    if (trustList?.key === key)
+      trustRows(trustList.changes ? '切换后改变状态' : title, trustList.changes ? affected || preview() : ids);
+    if (previouslyFocused === key) check.focus({ preventScroll: true });
+  }
+  const pins = $('pins');
+  pins.replaceChildren();
+  if (forcedClaims.size) {
+    const head = make('div', 'trustHeading');
+    head.append(
+      make('strong', '', '单条假设 · ' + forcedClaims.size),
+      action('清除单条假设', () => {
+        forcedClaims.clear();
+        reconsider();
+      }),
+    );
+    pins.append(head);
+    for (const [id, v] of forcedClaims) {
+      const item = make('div', 'overrideRow');
+      const btn = action(
+        id + ' · ' + (v === 'verified' ? '假设成立' : '假设未证') + '  ' + caption(nodes.get(id)),
+        () => {
+          $('trustDialog').close();
+          choose(id, true, true);
+        },
+      );
+      const undo = action('撤销', () => {
+        forcedClaims.delete(id);
+        reconsider();
+      });
+      item.append(btn, undo);
+      pins.append(item);
+    }
+  }
+}
+function openTrust() {
+  if (!map || replay) return;
+  if ($('key').open) $('key').close();
+  trustList = null;
+  basisSettings();
+  $('trustDialog').showModal();
+  $('trustDialog').scrollTop = 0;
+}
+$('trust').onclick = $('keyTrust').onclick = openTrust;
+$('closeTrust').onclick = () => $('trustDialog').close();
+$('trustAll').onclick = () => {
+  ignoredBasis.clear();
+  forcedClaims.clear();
+  trustList = null;
+  reconsider();
+};
+$('trustDialog').onclick = (e) => {
+  if (e.target === $('trustDialog')) $('trustDialog').close();
+};
+$('trustDialog').onclose = () => {
+  if ($('trustDialog').open) return;
+  for (const el of ['trustLinks', 'pins', 'basisChoices']) $(el).replaceChildren();
+  $('ignorePapers').onclick = null;
+  trustList = null;
+};
+
+// Large cards are useful for close reading. Compact vertices keep their silhouette and
+// their caption separate. The type never depends on the colour of the evidence.
+let preferShapes = false;
+const shapeView = () => preferShapes || camera.k < 0.57;
+$('shapes').onclick = () => {
+  preferShapes = !shapeView();
+  if (!preferShapes && camera.k < 0.57) center(selected, readingScale());
+  requestDraw();
+};
+function nodeShape(c, kind, x, y, r) {
+  c.beginPath();
+  if (kind === 'fact') c.arc(x, y, r, 0, Math.PI * 2);
+  else if (kind === 'inference') {
+    c.moveTo(x, y - r * 1.1);
+    c.lineTo(x + r * 1.31, y + r * 0.92);
+    c.lineTo(x - r * 1.31, y + r * 0.92);
+  } else if (kind === 'decision') {
+    c.moveTo(x, y - r * 1.12);
+    c.lineTo(x + r * 1.27, y);
+    c.lineTo(x, y + r * 1.12);
+    c.lineTo(x - r * 1.27, y);
+  } else c.rect(x - r, y - r, 2 * r, 2 * r);
+  c.closePath();
+}
+const shapeY = 28;
+const shapeRadius = 23;
+function sidePort(kind, offset) {
+  const r = shapeRadius;
+  if (kind === 'fact') return Math.sqrt(r * r - offset * offset);
+  if (kind === 'inference') return (1.31 * (offset + 1.1 * r)) / 2.02;
+  if (kind === 'decision') return 1.27 * (r - Math.abs(offset) / 1.12);
+  return r;
+}
+function shapePath(e) {
+  const a = map.points.get(e.a),
+    b = map.points.get(e.b);
+  const limit = (v) => Math.min(7, Math.max(-7, (v || 0) * 0.35));
+  const x = a.x + W / 2,
+    y = a.y + shapeY,
+    u = b.x + W / 2,
+    v = b.y + shapeY;
+  const ly = y + limit(e.outgoing),
+    ry = v + limit(e.incoming);
+  const start = sidePort(nodes.get(e.a).kind, ly - y),
+    end = sidePort(nodes.get(e.b).kind, ry - v) + 3;
+  if (!e.via) {
+    if (map.portrait) {
+      const mid = (a.y + H + b.y) / 2;
+      return [
+        [x, a.y + H],
+        [x, mid],
+        [u, mid],
+        [u, b.y],
+      ];
+    }
+    const mid = (x + u) / 2;
+    return [
+      [x + start, ly],
+      [mid, ly],
+      [mid, ry],
+      [u - end, ry],
+    ];
+  }
+  const path = e.via.map((point) => [...point]);
+  function dock(i, j, cx, cy, offset) {
+    const start = path[i],
+      near = path[j];
+    if (start[1] !== near[1]) return;
+    const side = Math.sign(start[0] - cx);
+    start[0] = cx + side * offset;
+    start[1] = near[1] = cy;
+  }
+  dock(0, 1, x, ly, start);
+  dock(path.length - 1, path.length - 2, u, ry, end);
+  return path;
+}
+function shapeNode(n, info, focus, now) {
+  const scale = camera.k,
+    stroke = info.stroke || info.ink;
+  const x = W / 2,
+    y = shapeY,
+    r = shapeRadius;
+  const pin = forcedClaims.has(n.id);
+  const tiny = scale * W < 11;
+  const update = changed.get(n.id);
+  if (focus || hover === n.id || update !== undefined || pin) {
+    const t = update !== undefined ? Math.min(1, (now - update) / 1050) : 0;
+    nodeShape(ctx, n.kind, x, y, r + 7 + 7 * t);
+    ctx.fillStyle = stroke + '2e';
+    ctx.fill();
+    if (pin) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.45 / scale;
+      ctx.stroke();
+    }
+  }
+  nodeShape(ctx, n.kind, x, y, r);
+  ctx.fillStyle = scale < 0.2 ? stroke : info.soft;
+  ctx.fill();
+  if (!tiny) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = Math.min(9, (focus ? 3.3 : 2.3) / scale);
+    if (info.style === 'open') ctx.setLineDash([7 / scale, 4 / scale]);
+    else if (info.label === '有条件') ctx.setLineDash([3 / scale, 3 / scale]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else return;
+  if (scale >= 0.2) {
+    label(n.id, 'bold 15px' + monospace, info.ink, x, y + (n.kind === 'inference' ? 11 : 5), 36, 'center');
+    if (scale > 0.58 || focus) label(info.badge, '600 12px' + font, info.ink, x + 37, y - 10, W / 2 - 38);
+  }
+  const size =
+    scale >= 0.75 ? 15 : scale >= 0.56 ? 17 : scale >= 0.43 ? 20 : scale >= 0.31 ? 24 : scale >= 0.23 ? 30 : 39;
+  const compactTitle = caption(n).replace(/\s+/gu, ' ');
+  const style = '600 ' + size + 'px' + font;
+  ctx.font = style;
+  const key = style + '|shape|' + compactTitle.slice(0, 251);
+  let lines = textCache.get(key);
+  if (!lines) {
+    if (textCache.size > 4096) textCache.clear();
+    const first = size > 17 ? zoomCaption(compactTitle, (W - 6) / size) : shorten(compactTitle, W - 6);
+    lines = [first];
+    if (size <= 17 && first !== compactTitle && first.length > 1) {
+      const split = titleBreak(first, compactTitle);
+      lines = [split, shorten(compactTitle.slice(split.length).trimStart(), W - 6)];
+    }
+    textCache.set(key, lines);
+  }
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = night ? '#101c2b' : '#fafbfc';
+  ctx.lineWidth = 4;
+  ctx.textAlign = 'center';
+  for (const [i, line] of lines.entries()) {
+    const baseline = lines.length > 1 ? 68 + i * (size + 1) : Math.max(75, 54 + size * 0.9);
+    ctx.strokeText(line, x, baseline, W - 6);
+    ctx.fillStyle = focus ? info.ink : night ? '#edf4ff' : '#1e3348';
+    ctx.fillText(line, x, baseline, W - 6);
+  }
+}
+
+// Only a few glyphs fit at overview scale. Bound the work by screen width and
+// let canvas enforce the final pixel limit, even with a different fallback font.
+function zoomCaption(text, capacity) {
+  let used = 0,
+    prefix = '';
+  for (const c of text) {
+    used += c.codePointAt(0) < 128 ? 0.56 : 1;
+    if (used > capacity) return prefix + '…';
+    if (used <= capacity - 0.9) prefix += c;
+  }
+  return text;
+}
+function titleBreak(first, title) {
+  let part = first.slice(0, -1);
+  if (/[a-zA-Z0-9]$/.test(part) && /^[a-zA-Z0-9]/.test(title.slice(part.length))) {
+    const trimmed = part.replace(/[a-zA-Z0-9]+$/, '');
+    if (trimmed.length > part.length * 0.5) part = trimmed;
+  }
+  if (/^[,，、。:：!！?？)]/u.test(title.slice(part.length)) && part.length > 1)
+    part = Array.from(part).slice(0, -1).join('');
+  return part;
+}
+// Create standalone vector artwork on request. No foreignObject, external resources,
+// scripts, access tokens or event handlers. All imported prose is inserted as text.
+function saveDiagram() {
+  if (!map || replay || !map.order.length) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  function add(parent, tag, attrs = {}, value) {
+    const el = document.createElementNS(ns, tag);
+    for (const [key, v] of Object.entries(attrs)) el.setAttribute(key, String(v));
+    if (value !== undefined) el.textContent = value;
+    parent?.append(el);
+    return el;
+  }
+  const bounds = map.bounds,
+    width = Math.ceil(Math.max(620, bounds.w + 54)),
+    height = Math.ceil(bounds.h + 142);
+  const root = add(null, 'svg', {
+    width,
+    height,
+    viewBox: '0 0 ' + width + ' ' + height,
+    'font-family': 'Segoe UI, PingFang SC, Microsoft YaHei, sans-serif',
+    fill: '#1d3249',
+  });
+  const note = ignoredBasis.size || forcedClaims.size || simulation ? ' · 含临时假设或模拟，未写入原图' : '';
+  const defs = add(root, 'defs');
+  const marker = add(defs, 'marker', {
+    id: 'arr',
+    viewBox: '0 0 10 10',
+    refX: 9,
+    refY: 5,
+    markerWidth: 5,
+    markerHeight: 5,
+    orient: 'auto',
+  });
+  add(marker, 'path', { d: 'M0 0 L10 5 L0 10Z', fill: '#627991' });
+  add(root, 'rect', { width, height, fill: '#ffffff' });
+  ctx.save();
+  function textAt(parent, x, y, value, size, weight = 500, fill = '#1d3249', anchor = 'start') {
+    add(parent, 'text', { x, y, fill, 'font-size': size, 'font-weight': weight, 'text-anchor': anchor }, value);
+  }
+  ctx.font = 'bold 22px' + font;
+  textAt(root, 22, 33, shorten(data.title, width - 50), 22, 700);
+  ctx.font = '14px' + font;
+  textAt(
+    root,
+    22,
+    58,
+    shorten(
+      map.order.length + ' 个节点 · ' + map.edges.length + ' 条依赖' + note + '    ' + (data.subtitle || ''),
+      width - 50,
+    ),
+    14,
+    500,
+    note ? '#955808' : '#51677e',
+  );
+  textAt(root, 22, 84, '○ 事实     △ 推论     ◇ 决策     □ 问题          箭头从依据指向使用它的节点', 14);
+  const g = add(root, 'g', {
+    transform: 'translate(' + ((width - bounds.w) / 2 - bounds.x) + ' ' + (106 - bounds.y) + ')',
+  });
+  for (const b of map.bands) {
+    add(g, 'rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 14, fill: '#f7f9fc', stroke: '#dae2ec' });
+    ctx.font = 'bold 13px' + font;
+    textAt(g, b.x + 15, b.y + 21, shorten(b.title, b.w - 32), 13, 650, bandColor(b.key));
+  }
+  for (const e of map.edges) {
+    const points = shapePath(e);
+    add(g, 'polyline', {
+      points: points.map((p) => p.join(',')).join(' '),
+      fill: 'none',
+      stroke: blocked.has(e.a) ? '#bd3344' : '#94a9be',
+      'stroke-width': 1.6,
+      'stroke-linejoin': 'round',
+      'marker-end': 'url(#arr)',
+    });
+  }
+  for (const id of map.order) {
+    const n = nodes.get(id),
+      p = map.points.get(id),
+      state = flag(n, true),
+      stroke = state.stroke || state.ink;
+    const group = add(g, 'g', {
+      transform: 'translate(' + (p.x + W / 2) + ' ' + (p.y + shapeY) + ')',
+      'data-kind': n.kind,
+      'data-node': id,
+    });
+    add(group, 'title', {}, n.id + ' · ' + state.label + ' · ' + n.statement);
+    const attrs = { fill: state.soft, stroke, 'stroke-width': 2.7 };
+    if (state.style === 'open') attrs['stroke-dasharray'] = '7 4';
+    else if (state.label === '有条件') attrs['stroke-dasharray'] = '3 3';
+    if (n.kind === 'fact') add(group, 'circle', { ...attrs, r: 23 });
+    else if (n.kind === 'question') add(group, 'rect', { ...attrs, x: -23, y: -23, width: 46, height: 46 });
+    else add(group, 'path', { ...attrs, d: n.kind === 'decision' ? 'M0 -26L29 0L0 26L-29 0Z' : 'M0 -25L30 21H-30Z' });
+    ctx.font = 'bold 14px' + font;
+    textAt(group, 0, n.kind === 'inference' ? 11 : 5, shorten(n.id, 38), 14, 650, state.ink, 'middle');
+    textAt(group, 36, -10, state.badge, 11, 600, state.ink);
+    const title = caption(n).replace(/\s+/gu, ' ');
+    let first = shorten(title, W - 6);
+    if (first !== title) {
+      first = titleBreak(first, title);
+      textAt(group, 0, 56, shorten(title.slice(first.length), W - 6), 14, 600, '#24364d', 'middle');
+    }
+    textAt(group, 0, 39, first, 14, 600, '#24364d', 'middle');
+  }
+  ctx.restore();
+  const bytes = new XMLSerializer().serializeToString(root);
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/svg+xml;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '推理图谱-' + map.order.length + '节点' + (note ? '（模拟）' : '') + '.svg';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+$('saveGraph').onclick = saveDiagram;
+
+// At a whole-graph scale, show local dependency structure and exact cross-topic counts.
+// Group membership is for navigation only. It never adds an inference to the source.
+let topics = new Map(),
+  bridges = new Map(),
+  activeBridge = '',
+  showTopics = false;
+const topicOf = (n) => domainOf(n) || '';
+function topicIndex() {
+  topics = new Map();
+  bridges = new Map();
+  if (nodes.size < 24) {
+    showTopics = false;
+    return;
+  }
+  for (const n of nodes.values()) {
+    const key = topicOf(n);
+    if (!topics.has(key)) topics.set(key, { key, ids: [], edges: [] });
+  }
+  showTopics = topics.size >= 2 && topics.size <= 24;
+  if (!showTopics) return;
+  for (const id of fullMap.order) topics.get(topicOf(nodes.get(id))).ids.push(id);
+  for (const e of fullMap.edges) {
+    const a = topicOf(nodes.get(e.a)),
+      b = topicOf(nodes.get(e.b));
+    if (a === b) {
+      topics.get(a).edges.push(e);
+      continue;
+    }
+    const key = JSON.stringify([a, b]);
+    if (!bridges.has(key)) bridges.set(key, { key, a, b, links: [] });
+    bridges.get(key).links.push(e);
+  }
+}
+function titleOf(key) {
+  return key || '未分主题';
+}
+function mini(el, group) {
+  const c = el.getContext('2d'),
+    w = 260,
+    h = 94;
+  el.width = w * 2;
+  el.height = h * 2;
+  c.scale(2, 2);
+  const ids = group.ids;
+  if (ids.length > 140) {
+    // Preserve counts rather than pretending thousands of overlapping points are readable.
+    const totals = new Map();
+    for (const id of ids) {
+      const n = nodes.get(id);
+      if (highlight && highlight !== n.kind) continue;
+      const style = flag(n).style;
+      totals.set(style, 1 + (totals.get(style) || 0));
+    }
+    let x = 0;
+    for (const [style, count] of totals) {
+      const state = stateStyles[style],
+        dx = (count / ids.length) * w;
+      c.fillStyle = state.stroke || state.ink;
+      c.fillRect(x, 29, dx, 36);
+      x += dx;
+    }
+    return;
+  }
+  const layers = new Map(),
+    depth = new Map(),
+    coords = new Map();
+  for (const id of ids) {
+    let rank = 0;
+    for (const dep of nodes.get(id).deps) if (depth.has(dep)) rank = Math.max(rank, depth.get(dep) + 1);
+    depth.set(id, rank);
+    if (!layers.has(rank)) layers.set(rank, []);
+    layers.get(rank).push(id);
+  }
+  const cols = layers.size;
+  let radius = Math.min(8, 74 / cols);
+  for (const [rank, list] of layers) {
+    const x = cols < 2 ? w / 2 : 16 + (rank * (w - 32)) / (cols - 1);
+    const gap = Math.min(32, (h - 5) / list.length);
+    if (list.length > 8) radius = Math.min(radius, 6);
+    list.sort((a, b) => {
+      const average = (id) =>
+        mean(
+          nodes
+            .get(id)
+            .deps.map((dep) => coords.get(dep)?.y)
+            .filter((y) => y !== undefined),
+        );
+      return average(a) - average(b);
+    });
+    for (let i = 0; i < list.length; i++) {
+      const y = h / 2 + (i - (list.length - 1) / 2) * gap;
+      coords.set(list[i], {
+        x: cols === 1 ? 10 + (i % 10) * 26 : x,
+        y: cols === 1 ? h / 2 + (Math.floor(i / 10) - (Math.ceil(list.length / 10) - 1) / 2) * 13 : y,
+      });
+    }
+  }
+  c.strokeStyle = '#bac8da';
+  c.lineWidth = 1.6;
+  for (const e of group.edges) {
+    const a = coords.get(e.a),
+      b = coords.get(e.b),
+      mid = (a.x + b.x) / 2;
+    const hot = selected === e.a || selected === e.b;
+    c.strokeStyle = hot ? '#355786' : '#b2c3d9';
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.bezierCurveTo(mid, a.y, mid, b.y, b.x, b.y);
+    c.stroke();
+  }
+  for (const id of ids) {
+    const n = nodes.get(id),
+      state = flag(n),
+      { x, y } = coords.get(id);
+    const r =
+      cols === 1
+        ? Math.min(5, 40 / Math.ceil(ids.length / 10))
+        : Math.min(radius, ((h - 5) / layers.get(depth.get(id)).length) * 0.41);
+    c.globalAlpha = highlight && n.kind !== highlight ? 0.18 : 1;
+    nodeShape(c, n.kind, x, y, r);
+    c.fillStyle = state.stroke || state.ink;
+    c.fill();
+    if (state.style === 'uncertain' && r > 2.5) {
+      nodeShape(c, n.kind, x, y, r * 0.54);
+      c.fillStyle = '#fff';
+      c.fill();
+    }
+    if (selected === id) {
+      c.beginPath();
+      c.arc(x, y, r + 3, 0, 2 * Math.PI);
+      c.strokeStyle = '#172746';
+      c.lineWidth = 2;
+      c.stroke();
+    }
+  }
+}
+function showOverview() {
+  const visible = mode === 'overview' && !replay;
+  $('overview').hidden = !visible;
+  $('summary').hidden = !showTopics || !!replay;
+  $('summary').textContent = visible ? '返回节点' : '主题总览';
+  $('direction').disabled = visible;
+  canvas.style.visibility = visible ? 'hidden' : '';
+  canvas.tabIndex = visible ? -1 : 0;
+  document.querySelector('.zoom').hidden = visible;
+  if (!visible) {
+    if ($('topics').childElementCount) {
+      $('topics').replaceChildren();
+      $('bridges').replaceChildren();
+    }
+    return;
+  }
+  $('follow').hidden = true;
+  $('overviewTitle').textContent = topics.size + ' 个主题 · ' + fullMap.order.length + ' 个节点';
+  const grid = $('topics'),
+    list = $('bridges');
+  grid.replaceChildren();
+  list.replaceChildren();
+  for (const group of topics.values()) {
+    const title = titleOf(group.key);
+    const button = action(
+      '',
+      () => {
+        changeScope('domain:' + group.key);
+        if (compact.matches) showDetail(false);
+      },
+      'topic',
+    );
+    button.setAttribute(
+      'aria-label',
+      title + '，' + group.ids.length + ' 个节点，' + group.edges.length + ' 条主题内依赖',
+    );
+    if (group.ids.includes(selected)) button.setAttribute('aria-current', 'true');
+    const header = make('span', 'topicHead');
+    header.append(make('b', '', title), make('span', '', String(group.ids.length)));
+    const miniCanvas = make('canvas');
+    miniCanvas.setAttribute('aria-hidden', 'true');
+    mini(miniCanvas, group);
+    button.append(header, miniCanvas);
+    grid.append(button);
+  }
+  let total = 0;
+  for (const b of bridges.values()) total += b.links.length;
+  if (total) {
+    const buttons = make('div', 'bridgeLinks');
+    list.append(make('strong', '', '跨主题依赖 · ' + total), buttons);
+    for (const pair of [...bridges.values()].sort((a, b) => b.links.length - a.links.length)) {
+      const btn = action(
+        '',
+        () => {
+          activeBridge = pair.key;
+          changeScope('bridge', pair.links[0].b);
+          if (compact.matches) showDetail(false);
+        },
+        'bridge',
+      );
+      btn.append(
+        make('span', '', titleOf(pair.a)),
+        icon('arrow'),
+        make('span', '', titleOf(pair.b)),
+        make('b', '', String(pair.links.length)),
+      );
+      buttons.append(btn);
+    }
+  }
+}
+function fitView() {
+  if (!replay && mode === 'all' && showTopics) changeScope('overview');
+  else if (!replay && mode === 'overview') $('rawGraph').click();
+  else fit(true);
+}
+$('summary').onclick = () => changeScope(mode === 'overview' ? 'around' : 'overview');
+$('rawGraph').onclick = () => {
+  changeScope('all');
+  fit(true);
+};
+
+// The live model may advance during replay or while an off-thread layout is in progress.
+// Install each layout and its data together. Never draw a new edge on an old endpoint set.
+let latestNodes = nodes,
+  latestPairs = pairs,
+  worker = null,
+  job = 0,
+  pending = null,
+  noWorkers = false;
+let revision = data.revision;
+let initialFocus = data.focus;
+function setHeading() {
+  document.title = data.title.endsWith('推理图谱') ? data.title : data.title + ' · 推理图谱';
+  $('info').hidden = !data.note && !data.question;
+  if ($('about').open) describeGraph();
+  $('title').textContent = data.title;
+  $('title').title = data.title;
+  $('subtitle').textContent = data.subtitle || '沿着箭头阅读，点开节点查看依据。';
+}
+function requiresLayout(before, after) {
+  if (before.size !== after.size) return true;
+  for (const [id, n] of after) {
+    const old = before.get(id);
+    if (
+      !old ||
+      (old !== n &&
+        (old.title !== n.title ||
+          old.domain !== n.domain ||
+          old.domainLabel !== n.domainLabel ||
+          old.tags.at(-1) !== n.tags.at(-1) ||
+          old.deps.length !== n.deps.length ||
+          old.deps.some((d, i) => d !== n.deps[i])))
+    )
+      return true;
+  }
+  return false;
+}
+const domainOf = (n) => n.domainLabel || n.domain || n.tags.at(-1) || '';
+// A reference or a target is a navigation link, never a logical dependency.
+let targeting = new Map(),
+  citing = new Map();
+function indexLinks() {
+  targeting = new Map();
+  citing = new Map();
+  function register(index, ids, id) {
+    for (const key of ids) {
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(id);
+    }
+  }
+  for (const n of nodes.values()) {
+    register(targeting, n.targets, n.id);
+    register(citing, n.references, n.id);
+  }
+}
+function scopeMenu() {
+  const list = $('scope');
+  list.hidden = nodes.size <= 16 && mode === 'all';
+  list.replaceChildren();
+  const add = (key, text) => {
+    const option = make('option', '', text);
+    option.value = key;
+    list.append(option);
+  };
+  add('all', '全部节点 · ' + nodes.size);
+  if (!selected) return;
+  add('around', (mode === 'around' ? anchor : selected) + ' 附近');
+  add('chain', (mode === 'chain' ? anchor : selected) + ' 的推理链');
+  if (showTopics) add('overview', '主题总览 · ' + topics.size);
+  if (mode === 'bridge') add('bridge', '跨主题依赖');
+  if (mode === 'filter') add('filter', '筛选结果');
+  const counts = new Map();
+  for (const n of nodes.values()) {
+    const d = domainOf(n);
+    if (d || showTopics) counts.set(d, (counts.get(d) || 0) + 1);
+  }
+  for (const [key, n] of counts) add('domain:' + key, titleOf(key) + ' · ' + n);
+  list.value = mode;
+  list.title = list.selectedOptions[0]?.textContent || '';
+}
+function scopeScene(stable = false) {
+  if (!nodes.has(anchor)) anchor = selected;
+  if (!selected) mode = 'all';
+  let subset;
+  if (mode === 'overview' && !showTopics) mode = 'all';
+  if (mode === 'bridge' && !bridges.has(activeBridge)) mode = showTopics ? 'overview' : 'all';
+  if (mode === 'filter') {
+    subset = new Set();
+    for (const n of nodes.values()) if (inFilter(n, activeFilter)) subset.add(n.id);
+    if (!subset.size) {
+      mode = 'all';
+      subset = null;
+      notice('筛选结果已空，已返回全部节点');
+    }
+  } else if (mode === 'bridge') {
+    subset = new Set(bridges.get(activeBridge).links.flatMap((e) => [e.a, e.b]));
+  } else if (mode === 'chain') {
+    subset = walk(anchor, false);
+    for (const id of walk(anchor, true)) subset.add(id);
+  } else if (mode === 'around') {
+    const n = nodes.get(anchor);
+    subset = new Set([
+      anchor,
+      ...n.deps,
+      ...fullMap.children.get(anchor),
+      ...n.targets,
+      ...(targeting.get(anchor) || []),
+      ...n.conflictsWith,
+      ...(n.answeredBy ? [n.answeredBy] : []),
+    ]);
+    const more = new Set();
+    for (const d of [...n.deps, ...(targeting.get(anchor) || [])])
+      for (const ancestor of nodes.get(d)?.deps || []) if (!subset.has(ancestor)) more.add(ancestor);
+    if (more.size + subset.size <= 14) for (const id of more) subset.add(id);
+  } else if (mode.startsWith('domain:')) {
+    subset = new Set();
+    for (const n of nodes.values()) if (domainOf(n) === mode.slice(7)) subset.add(n.id);
+    if (!subset.size) {
+      mode = 'all';
+      subset = null;
+    }
+  }
+  isolate = mode === 'chain';
+  if (subset) {
+    const input = fullMap.order.filter((id) => subset.has(id)).map((id) => nodes.get(id));
+    if (!subset.has(selected)) selected = input.find((n) => n.kind === 'decision')?.id || input[0].id;
+    const prior = stable ? map?.points : undefined;
+    setScene(layout(input, prior, fullMap.portrait));
+  } else if (map !== fullMap) setScene(fullMap);
+  else markPaths();
+  scopeMenu();
+  recount();
+}
+function changeScope(key, id = selected) {
+  if (!fullMap || replay) return;
+  anchor = id;
+  selected = id;
+  mode = key;
+  highlight = '';
+  scopeScene();
+  sync();
+  fit();
+  inspector();
+  $('follow').hidden = true;
+}
+$('scope').onchange = () => changeScope($('scope').value);
+$('direction').onclick = () => {
+  if (!map) return;
+  if (replay) finish();
+  manualDirection = !map.portrait;
+  plan(true);
+};
+function bind(model) {
+  const { next, comparisons, scene, tidy } = model;
+  if (replay) {
+    waiting = true;
+    return;
+  }
+  const first = !map;
+  const added = [],
+    modified = [];
+  let removed = 0;
+  if (!first) {
+    for (const n of next.values()) {
+      const prev = nodes.get(n.id);
+      if (!prev) added.push(n.id);
+      else if (prev !== n && JSON.stringify(prev) !== JSON.stringify(n)) modified.push(n.id);
+    }
+    removed = nodes.size - next.size + added.length;
+  }
+  const oldSize = nodes.size;
+  const keep = nodes.has(selected) && next.has(selected);
+  nodes = next;
+  pairs = comparisons;
+  if (!nodes.has(selected)) selected = nodes.has(initialFocus) ? initialFocus : nodes.keys().next().value || '';
+  if (!nodes.has(simulation)) simulation = '';
+  fullMap = scene;
+  const changedSet = new Set(modified);
+  let cleared = 0;
+  for (const id of forcedClaims.keys())
+    if (!nodes.has(id) || changedSet.has(id)) {
+      forcedClaims.delete(id);
+      cleared++;
+    }
+  cautions = claimCautions(nodes, fullMap, ignoredBasis, forcedClaims);
+  indexLinks();
+  topicIndex();
+  if (first && showTopics && !data.focus) mode = 'overview';
+  scopeScene(!first && !tidy);
+  setHeading();
+  sync();
+  inspector(keep && !tidy);
+  if ($('trustDialog').open) basisSettings();
+  if ($('directory').open) {
+    listFilters();
+    search();
+  }
+  if (first || !oldSize || tidy) {
+    fit();
+    $('follow').hidden = true;
+  }
+  if (tidy) notice(map.portrait ? '已切换为纵向排列' : '已按依赖从左向右排列', 1500);
+  else if (first && map.unranked.length) notice('部分依赖形成环，相关节点已单独列出。');
+  else if (first && mode !== 'overview' && camera.k >= 0.53 && !onScreen(map.order.at(-1)) && map.order.length > 20)
+    notice('当前聚焦于一个局部，按 F 可看全图。');
+  if (!first && (added.length || modified.length || removed)) {
+    const time = performance.now();
+    if (!reduced.matches) {
+      added.forEach((id, i) => born.set(id, time + i * Math.min(90, 360 / added.length)));
+      modified.forEach((id) => changed.set(id, time));
+    }
+    newest = added.at(-1) || modified.at(-1) || '';
+    if (newest && camera.auto && nodes.size <= 50 && !isolate && !onScreen(newest)) {
+      const k = Math.min((sw - 42) / map.bounds.w, (sh - 82) / map.bounds.h);
+      if (k >= 0.58) fit();
+    }
+    if (newest && mode !== 'overview') {
+      $('follow').hidden = onScreen(newest) && allowed(newest);
+      $('follow').textContent = added.length ? '定位新增节点' : '定位更新节点';
+    } else $('follow').hidden = true;
+    const summary = [
+      added.length && '新增 ' + added.length,
+      modified.length && '更新 ' + modified.length,
+      removed && '移除 ' + removed,
+    ].filter(Boolean);
+    notice(summary.join(' · ') + ' 个节点' + (cleared ? '，已清除 ' + cleared + ' 条过期假设' : ''));
+  }
+  canvas.dataset.revision = String(model.rev ?? '');
+  canvas.dataset.lastAdded = String(added.length);
+  canvas.dataset.orientation = map.portrait ? 'vertical' : 'horizontal';
+  canvas.dataset.layout = worker ? 'worker' : 'local';
+  requestDraw();
+}
+function plan(tidy = false) {
+  if (replay) {
+    waiting = true;
+    return;
+  }
+  const ticket = ++job;
+  const next = latestNodes,
+    comparisons = latestPairs;
+  const model = { next, comparisons, tidy, rev: revision };
+  if (!tidy && map && !requiresLayout(nodes, next)) {
+    pending = null;
+    bind({ ...model, scene: fullMap });
+    return;
+  }
+  const portrait = wantVertical();
+  const prior = tidy || !!map?.portrait !== portrait ? undefined : fullMap?.points;
+  const input = [...next.values()];
+  if (input.length >= 800 && !noWorkers && window.Worker) {
+    try {
+      if (!worker) {
+        const source = $('rg-script').textContent.split('/*__VIEW_INTERFACE__*/')[0];
+        const url = URL.createObjectURL(
+          new Blob(
+            [source, '\nself.onmessage=({data:d})=>postMessage({id:d.id,scene:layout(d.nodes,d.prior,d.portrait)});'],
+            {
+              type: 'text/javascript',
+            },
+          ),
+        );
+        worker = new Worker(url);
+        URL.revokeObjectURL(url);
+        worker.onmessage = ({ data: r }) => {
+          if (r.id !== job || !pending) return;
+          const ready = pending;
+          pending = null;
+          bind({ ...ready, scene: r.scene });
+        };
+        worker.onerror = (e) => {
+          e.preventDefault();
+          worker.terminate();
+          worker = null;
+          noWorkers = true;
+          pending = null;
+          plan(tidy);
+        };
+      }
+      pending = model;
+      worker.postMessage({
+        id: ticket,
+        prior,
+        portrait,
+        nodes: input.map(({ id, domain, domainLabel, deps, tags, title }) => ({
+          id,
+          domain,
+          domainLabel,
+          deps,
+          tags,
+          title,
+        })),
+      });
+      return;
+    } catch {
+      noWorkers = true;
+      worker?.terminate();
+      worker = null;
+    }
+  }
+  pending = null;
+  bind({ ...model, scene: layout(input, prior, portrait) });
+}
+function updateConnection() {
+  const el = $('connection');
+  el.className = stale || waiting ? 'warn' : 'on';
+  el.textContent = stale ? '等待恢复 · 上次快照' : waiting ? '回放后同步' : '实时跟随';
+}
+function acceptUpdate(payload, kind) {
+  data.title = payload.title;
+  data.subtitle = payload.subtitle;
+  data.note = payload.note;
+  data.question = payload.question;
+  if (kind === 'snapshot') {
+    latestNodes = asMap(decodeNodes(payload.nodes));
+    latestPairs = asMap(payload.pairs);
+  } else {
+    const apply = (before, diff) => {
+      if (!diff.upsert.length && !diff.remove.length) return before;
+      const copy = new Map(before);
+      for (const id of diff.remove) copy.delete(id);
+      for (const n of diff.upsert) copy.set(n.id, n);
+      return copy;
+    };
+    decodeNodes(payload.nodes.upsert);
+    latestNodes = apply(latestNodes, payload.nodes);
+    latestPairs = apply(latestPairs, payload.pairs);
+  }
+  stale = false;
+  plan();
+  updateConnection();
+}
+function connectHosted() {
+  if (!['http:', 'https:'].includes(location.protocol)) return;
+  const endpoint = new URL(location.href);
+  endpoint.pathname = endpoint.pathname.replace(/\/$/, '') + '/state';
+  endpoint.hash = '';
+  let tag = '',
+    timer,
+    reading = false,
+    closed = false;
+  async function read() {
+    if (reading || closed || document.hidden) return;
+    reading = true;
+    clearTimeout(timer);
+    try {
+      const res = await fetch(endpoint, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'manual',
+        headers: tag ? { 'If-None-Match': tag } : {},
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.type === 'opaqueredirect' || [401, 403, 404].includes(res.status)) {
+        closed = true;
+        // Do not keep a previously authorized view after the host rejects the read.
+        location.replace('about:blank');
+        return;
+      }
+      if (res.status !== 304) {
+        if (!res.ok) throw Error();
+        const next = await res.json();
+        if (!Array.isArray(next.nodes) || !Array.isArray(next.pairs)) throw Error();
+        revision = (revision || 0) + 1;
+        acceptUpdate(next, 'snapshot');
+        tag = res.headers.get('ETag') || '';
+      }
+      stale = false;
+    } catch {
+      stale = true;
+    } finally {
+      reading = false;
+      updateConnection();
+      if (!closed && !document.hidden) timer = setTimeout(read, 3000);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(timer);
+    else void read();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) void read();
+  });
+  $('connection').textContent = '正在核对';
+  void read();
+}
+function connect() {
+  const stream = new EventSource('events?after=' + revision);
+  const update = (kind, event) => {
+    const payload = JSON.parse(event.data);
+    revision = Number(event.lastEventId);
+    acceptUpdate(payload, kind);
+  };
+  for (const kind of ['snapshot', 'patch']) stream.addEventListener(kind, (e) => update(kind, e));
+  stream.addEventListener('fresh', () => {
+    stale = false;
+    updateConnection();
+  });
+  stream.addEventListener('stale', () => {
+    stale = true;
+    updateConnection();
+  });
+  stream.onerror = () => {
+    stale = true;
+    updateConnection();
+  };
+  window.addEventListener('pagehide', () => stream.close(), { once: true });
+}
+// Replay is based on dependency order, not a claim about the original write history.
+function reveal() {
+  if (!replay || replay.paused) return;
+  if (replay.visible.size === map.order.length) {
+    finish();
+    return;
+  }
+  const count = Math.max(1, Math.ceil(map.order.length / 42));
+  const ids = map.order.slice(replay.visible.size, replay.visible.size + count);
+  const now = performance.now();
+  ids.forEach((id, i) => {
+    replay.visible.add(id);
+    if (!reduced.matches) born.set(id, now + (i * 130) / count);
+  });
+  const id = ids.at(-1);
+  if (camera.auto && !onScreen(id)) center(id, Math.max(readingScale(), camera.k));
+  choose(id, false, false);
+  recount();
+  sync();
+  replay.timer = setTimeout(reveal, map.order.length < 17 ? 1040 : 570);
+}
+function finish() {
+  const previous = replay;
+  if (!previous) return;
+  clearTimeout(previous.timer);
+  replay = null;
+  born.clear();
+  changed.clear();
+  selected = previous.focus;
+  isolate = previous.isolate;
+  highlight = previous.highlight;
+  if (camera.auto) Object.assign(camera, previous.view);
+  if (waiting) {
+    waiting = false;
+    updateConnection();
+    plan();
+  }
+  markPaths();
+  recount();
+  sync();
+  inspector();
+  requestDraw();
+  if ($('directory').open) search();
+}
+function toggleReplay() {
+  if (!map || !nodes.size) return;
+  if (replay) {
+    if (replay.paused) {
+      const shift = performance.now() - replay.paused;
+      for (const [id, time] of born) born.set(id, time + shift);
+      replay.paused = 0;
+      replay.timer = setTimeout(reveal, 550);
+      requestDraw();
+    } else {
+      replay.paused = performance.now();
+      clearTimeout(replay.timer);
+    }
+    sync();
+    return;
+  }
+  replay = { visible: new Set(), focus: selected, view: { ...camera }, isolate, highlight, paused: 0 };
+  simulation = '';
+  highlight = '';
+  born.clear();
+  changed.clear();
+  $('follow').hidden = true;
+  fit();
+  if (compact.matches) showDetail(false);
+  reveal();
+}
+$('play').onclick = toggleReplay;
+$('reset').onclick = finish;
+$('tidy').onclick = () => {
+  finish();
+  plan(true);
+};
+$('fit').onclick = fitView;
+$('plus').onclick = () => zoom(camera.k * 1.25);
+$('minus').onclick = () => zoom(camera.k / 1.25);
+$('ratio').onclick = () => {
+  camera.auto = false;
+  if (selected) center(selected, 1);
+  else zoom(1);
+};
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    if (map?.portrait && !e.ctrlKey && !e.metaKey && map.bounds.h * camera.k > sh - 48) {
+      camera.auto = false;
+      camera.y -= e.deltaY * (e.deltaMode ? 16 : 1);
+      requestDraw();
+      return;
+    }
+    zoom(
+      camera.k * Math.exp(-Math.max(-400, Math.min(400, e.deltaY * (e.deltaMode ? 16 : 1))) * 0.00165),
+      e.offsetX,
+      e.offsetY,
+    );
+  },
+  { passive: false },
+);
+const pointers = new Map();
+let drag;
+function distance() {
+  const [a, b] = pointers.values();
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+function mid() {
+  const [a, b] = pointers.values();
+  return [(a.x + b.x) / 2, (a.y + b.y) / 2];
+}
+function xy(e) {
+  const b = canvas.getBoundingClientRect();
+  return { x: e.clientX - b.left, y: e.clientY - b.top };
+}
+canvas.onpointerdown = (e) => {
+  if (e.button !== 0) return;
+  canvas.setPointerCapture(e.pointerId);
+  const p = xy(e);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 1) {
+    const id = !replay && e.pointerType === 'mouse' && !map?.portrait ? hit(p.x, p.y) : '';
+    drag = { ...p, ox: camera.x, oy: camera.y, moved: false, id, scene: map };
+  } else if (pointers.size === 2)
+    drag = { moved: true, scale: camera.k, dist: Math.max(1, distance()), point: screenPoint(...mid()) };
+};
+canvas.onpointermove = (e) => {
+  const p = xy(e);
+  if (!pointers.has(e.pointerId)) {
+    const id = hit(p.x, p.y);
+    if (id !== hover) {
+      hover = id;
+      canvas.title = id ? id + ' · ' + caption(nodes.get(id)) + ' · ' + flag(nodes.get(id)).label : '';
+      canvas.style.cursor = hover ? 'pointer' : '';
+      requestDraw();
+    }
+    return;
+  }
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 2 && drag.point) {
+    const [x, y] = mid(),
+      k = Math.min(2.6, Math.max(1e-7, (drag.scale * distance()) / drag.dist));
+    Object.assign(camera, { x: x - drag.point[0] * k, y: y - drag.point[1] * k, k, auto: false });
+    requestDraw();
+  } else if (pointers.size === 1 && drag.x !== undefined) {
+    const dx = p.x - drag.x,
+      dy = p.y - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    canvas.style.cursor = 'grabbing';
+    if (drag.id && drag.scene === map) {
+      const home = map.points.get(drag.id);
+      drag.target = { x: home.x + dx / camera.k, y: home.y + dy / camera.k };
+      const { x, y } = drag.target;
+      drag.taken = [...nearby(x - 5, y - 5, W + 10, H + 10)].some((id) => id !== drag.id);
+    } else if (!drag.id) Object.assign(camera, { x: drag.ox + dx, y: drag.oy + dy, auto: false });
+    requestDraw();
+  }
+};
+canvas.onpointercancel = canvas.onpointerup = (e) => {
+  if (!pointers.delete(e.pointerId)) return;
+  if (pointers.size === 1) {
+    const p = pointers.values().next().value;
+    drag = { ...p, ox: camera.x, oy: camera.y, moved: true };
+  } else if (!pointers.size) {
+    canvas.style.cursor = '';
+    if (drag.target && drag.scene === map && e.type === 'pointerup') {
+      if (drag.taken) notice('这个位置已有节点，已留在原位');
+      else {
+        const point = map.points.get(drag.id),
+          b = map.bounds;
+        Object.assign(point, drag.target);
+        const left = Math.min(b.x, point.x - 12),
+          top = Math.min(b.y, point.y - 12);
+        map.bounds = {
+          x: left,
+          y: top,
+          w: Math.max(b.x + b.w, point.x + W + 12) - left,
+          h: Math.max(b.y + b.h, point.y + H + 12) - top,
+        };
+        for (const edge of map.edges) if (edge.a === drag.id || edge.b === drag.id) delete edge.via;
+        map.bands = map.bands.filter(
+          (b) =>
+            b.key !== point.key ||
+            (point.x >= b.x && point.y >= b.y + 20 && point.x + W <= b.x + b.w && point.y + H <= b.y + b.h),
+        );
+        setScene(map);
+        camera.auto = false;
+        canvas.dataset.moved = drag.id;
+        choose(drag.id, false);
+      }
+    }
+    if (drag.target) {
+      drag.target = null;
+      requestDraw();
+    }
+    if (e.type === 'pointerup' && !drag.moved) {
+      const { x, y } = xy(e),
+        id = hit(x, y);
+      if (id) choose(id, true, camera.k < 0.6);
+      else if (compact.matches) showDetail(false);
+    }
+    drag = null;
+  }
+};
+canvas.onpointerleave = () => {
+  hover = '';
+  canvas.style.cursor = '';
+  requestDraw();
+};
+document.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLSelectElement) return;
+  if (
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    $('directory').open ||
+    $('about').open ||
+    $('key').open ||
+    $('trustDialog').open
+  )
+    return;
+  if (e.key === '/') {
+    e.preventDefault();
+    directory();
+  } else if (e.key.toLowerCase() === 'f') fitView();
+  else if (e.key === 'Escape') {
+    if (replay) finish();
+    else if (simulation) {
+      simulation = '';
+      markPaths();
+      inspector();
+      sync();
+      requestDraw();
+    } else showDetail(false);
+  } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    step(1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    step(-1);
+  } else if (e.target === canvas && e.key === 'Enter') choose(selected);
+  else if (e.target === canvas && e.key === ' ') {
+    e.preventDefault();
+    toggleReplay();
+  }
+});
+$('play').disabled = true;
+function setTheme(value) {
+  night = value;
+  document.documentElement.classList.toggle('night', night);
+  $('theme').replaceChildren(icon(night ? 'day' : 'night'));
+  $('theme').setAttribute('aria-pressed', String(night));
+  if (map) {
+    sync();
+    inspector(true);
+    requestDraw();
+  }
+}
+$('theme').onclick = () => {
+  setTheme(!night);
+  try {
+    localStorage.setItem('rg2-theme', night ? 'dark' : 'light');
+  } catch {}
+};
+try {
+  setTheme(localStorage.getItem('rg2-theme') === 'dark');
+} catch {}
+showDetail(!compact.matches);
+setHeading();
+new ResizeObserver(resize).observe(canvas);
+resize();
+plan();
+data.nodes = null;
+data.pairs = null;
+if (data.hosted) connectHosted();
+else if (revision) connect();
+
+</script>
+</body>
+</html>
