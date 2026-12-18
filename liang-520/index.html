@@ -2313,7 +2313,126 @@ function routed(scene) {
       }
     }
   }
+  separateRuns(edges, portrait);
   return scene;
+}
+
+// Split coincident runs only where their extents overlap. Keep the first and
+// last ports fixed. Offsets stay inside the layout's existing clear gutters.
+function separateRuns(edges, portrait) {
+  const groups = new Map();
+  for (const { via } of edges) {
+    if (!via) continue;
+    for (let i = 1; i < via.length - 2; i++) {
+      const p = via[i],
+        q = via[i + 1];
+      const axis = p[0] === q[0] ? 0 : 1;
+      const lo = Math.min(p[1 - axis], q[1 - axis]),
+        hi = Math.max(p[1 - axis], q[1 - axis]);
+      if (hi - lo < 2 || p[axis] !== q[axis]) continue;
+      const key = axis + ':' + p[axis];
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ p, q, axis, lo, hi });
+    }
+  }
+  for (const runs of groups.values()) {
+    if (runs.length < 2) continue;
+    runs.sort((a, b) => a.lo - b.lo || a.hi - b.hi);
+    for (let i = 0, j; i < runs.length; i = j) {
+      let end = runs[i].hi;
+      j = i + 1;
+      while (j < runs.length && runs[j].lo < end) end = Math.max(end, runs[j++].hi);
+      if (j === i + 1) continue;
+      const axis = runs[i].axis;
+      const room = portrait ? 4 : axis === 0 ? 11 : 4;
+      const pitch = Math.min(6, (2 * room) / (j - i - 1));
+      for (let k = i; k < j; k++) {
+        const { p, q } = runs[k];
+        p[axis] = q[axis] = p[axis] + (k - (i + j - 1) / 2) * pitch;
+      }
+    }
+  }
+}
+
+// In each monotone cubic interval the rectangle between the two samples
+// encloses the entire arc. Reject a shortcut if any of those boxes touches
+// another card. The original route remains available for crowded corridors.
+function clearArc(start, finish, obstacles) {
+  const [x, y] = start,
+    [u, v] = finish,
+    dx = u - x;
+  if (dx < 12) return;
+  for (const [a, b] of [
+    [0.44, 0.44],
+    [0.12, 0.12],
+    [0.08, 0.62],
+    [0.62, 0.08],
+  ]) {
+    const c = x + dx * a,
+      d = u - dx * b;
+    let clear = true,
+      lastX = x,
+      lastY = y;
+    for (let i = 1; i <= 24; i++) {
+      const t = i / 24,
+        s = 1 - t;
+      const px = s * s * s * x + 3 * s * s * t * c + 3 * s * t * t * d + t * t * t * u;
+      const py = y + (v - y) * t * t * (3 - 2 * t);
+      const top = Math.min(py, lastY),
+        bottom = Math.max(py, lastY);
+      if (obstacles.some((p) => p.x - 4 < px && p.x + W + 4 > lastX && p.y - 4 < bottom && p.y + H + 4 > top)) {
+        clear = false;
+        break;
+      }
+      lastX = px;
+      lastY = py;
+    }
+    if (clear) return [start, [c, y, d, v, u, v]];
+  }
+}
+
+// Each segment stores two Bézier controls and its endpoint. Both renderers
+// consume this geometry. The midpoint tangents match, including on a return
+// path. Shorten very long approaches so a bend cannot cut across a card.
+function wireSpline(points, direct = false, portrait = false) {
+  if (direct) return [points[0], [...points[1], ...points[2], ...points[3]]];
+  const path = points.filter(([x, y], i) => !i || x !== points[i - 1][0] || y !== points[i - 1][1]);
+  const curves = [path[0]];
+  const mix = (a, b, t) => (t === 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  function span(a, b) {
+    const len = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (len <= 72) {
+      curves.push([...mix(a, b, 0.35), ...mix(a, b, 0.65), ...b]);
+      return;
+    }
+    // Slight arch, tangent to both ends. Keep bows inside the routing gutter.
+    const normal = a[0] === b[0] ? 0 : 1;
+    const bow = portrait || normal === 1 ? 1.7 : 4;
+    const raised = (t) => {
+      const p = mix(a, b, t);
+      p[normal] += bow;
+      return p;
+    };
+    curves.push([...mix(a, b, 0.18), ...raised(0.32), ...raised(0.5)], [...raised(0.68), ...mix(a, b, 0.82), ...b]);
+  }
+  let anchor = path[0];
+  for (let i = 1; i < path.length - 1; i++) {
+    const corner = path[i],
+      next = path[i + 1];
+    const finish = i === path.length - 2 ? next : mix(corner, next, 0.5);
+    const distance = (p) => Math.hypot(p[0] - corner[0], p[1] - corner[1]);
+    const radius = portrait ? 16 : 24;
+    const before = Math.min(1, radius / distance(anchor));
+    const after = Math.min(1, radius / distance(finish));
+    const enter = mix(corner, anchor, before);
+    const leave = mix(corner, finish, after);
+    if (before < 1) span(anchor, enter);
+    curves.push([...mix(enter, corner, 0.64), ...mix(leave, corner, 0.64), ...leave]);
+    anchor = leave;
+  }
+  const target = path.at(-1);
+  if (curves.length === 1 || anchor[0] !== target[0] || anchor[1] !== target[1]) span(anchor, target);
+  return curves;
 }
 
 // Index items into a sparse grid. Long spans go into a separate list to bound memory.
@@ -2617,7 +2736,7 @@ function pathBox(e) {
       right = Math.max(right, x);
       bottom = Math.max(bottom, y);
     }
-    return { x: left - 5, y: top - 5, w: right - left + 10, h: bottom - top + 10 };
+    return { x: left - W / 2, y: top - H / 2, w: right - left + W, h: bottom - top + H };
   }
   if (map.portrait) return { x: 0, y: Math.min(a.y, b.y), w: map.bounds.w, h: Math.abs(a.y - b.y) + H };
   return {
@@ -2779,27 +2898,45 @@ function phase(id, now) {
   const t = Math.max(0, Math.min(1, (now - time) / 440));
   return 1 - (1 - t) ** 3;
 }
+const wireCache = new WeakMap();
+function edgeSpline(e, shapes) {
+  let pair = wireCache.get(e);
+  if (!pair) wireCache.set(e, (pair = {}));
+  const key = shapes ? 'shapes' : 'cards';
+  if (pair[key]) return pair[key];
+  const path = shapes ? shapePath(e) : e.via;
+  if (e.via && !map.portrait && map.edges.length < 2000) {
+    const [x, y] = path[0],
+      [u, v] = path.at(-1);
+    if (u > x && u - x < 1800 && Math.abs(v - y) < 1300) {
+      const obstacles = [...nearby(x - 5, Math.min(y, v) - 5, u - x + 10, Math.abs(v - y) + 10)]
+        .filter((id) => id !== e.a && id !== e.b)
+        .map((id) => map.points.get(id));
+      pair[key] = clearArc(path[0], path.at(-1), obstacles);
+    }
+  }
+  return (pair[key] ??= wireSpline(path, !e.via, map.portrait));
+}
 function pathWire(path, progress, ink, active) {
   const [x, y] = path[0],
-    [u, v] = path.at(-1),
-    [prevX, prevY] = path.at(-2);
+    [, , prevX, prevY, u, v] = path.at(-1);
   const dx = Math.sign(u - prevX),
     dy = Math.sign(v - prevY);
   ctx.beginPath();
   ctx.moveTo(x, y);
   let length = 0;
-  for (let i = 1; i < path.length - 1; i++) {
-    const [a, b] = path[i - 1],
-      [p, q] = path[i],
-      [r, s] = path[i + 1];
-    const width = Math.hypot(p - a, q - b);
-    const rad = Math.min(9, width / 2, Math.hypot(r - p, s - q) / 2);
-    ctx.arcTo(p, q, r, s, rad);
-    length += width;
+  for (let i = 1; i < path.length; i++) {
+    const [a, b, c, d, p, q] = path[i];
+    ctx.bezierCurveTo(a, b, c, d, p, q);
+    if (progress < 1) {
+      const last = path[i - 1];
+      const chord = Math.hypot(p - last.at(-2), q - last.at(-1));
+      const control =
+        Math.hypot(a - last.at(-2), b - last.at(-1)) + Math.hypot(c - a, d - b) + Math.hypot(p - c, q - d);
+      length += (chord + control) / 2;
+    }
   }
-  ctx.lineTo(u, v);
-  length += Math.hypot(u - prevX, v - prevY);
-  if (progress < 1) ctx.setLineDash([length * progress, length + 1]);
+  if (progress < 1) ctx.setLineDash([length * progress, length * 2 + 1]);
   if (active && camera.k > 0.4) {
     ctx.strokeStyle = night ? '#172333' : '#f7fbfa';
     ctx.lineWidth = 5;
@@ -2836,8 +2973,7 @@ function wire(e, now, active) {
       : night
         ? '#6c809c'
         : '#94a9b2';
-  if (shapeView()) return pathWire(shapePath(e), progress, ink, active);
-  if (e.via) return pathWire(e.via, progress, ink, active);
+  if (shapeView() || e.via) return pathWire(edgeSpline(e, shapeView()), progress, ink, active);
   if (map.portrait) {
     ctx.save();
     ctx.transform(0, 1, 1, 0, 0, 0);
@@ -3926,7 +4062,7 @@ function sidePort(kind, offset) {
 function shapePath(e) {
   const a = map.points.get(e.a),
     b = map.points.get(e.b);
-  const limit = (v) => Math.min(7, Math.max(-7, (v || 0) * 0.35));
+  const limit = (v) => ((v || 0) * 8) / (16 + Math.abs(v || 0));
   const x = a.x + W / 2,
     y = a.y + shapeY,
     u = b.x + W / 2,
@@ -3939,10 +4075,10 @@ function shapePath(e) {
     if (map.portrait) {
       const mid = (a.y + H + b.y) / 2;
       return [
-        [x, a.y + H],
-        [x, mid],
-        [u, mid],
-        [u, b.y],
+        [x + limit(e.outgoing), a.y + H],
+        [x + limit(e.outgoing), mid],
+        [u + limit(e.incoming), mid],
+        [u + limit(e.incoming), b.y],
       ];
     }
     const mid = (x + u) / 2;
@@ -4116,9 +4252,9 @@ function saveDiagram() {
     textAt(g, b.x + 15, b.y + 21, shorten(b.title, b.w - 32), 13, 650, bandColor(b.key));
   }
   for (const e of map.edges) {
-    const points = shapePath(e);
-    add(g, 'polyline', {
-      points: points.map((p) => p.join(',')).join(' '),
+    const curve = edgeSpline(e, true);
+    add(g, 'path', {
+      d: curve.map((c, i) => (i ? 'C' : 'M') + c.map((v) => +v.toFixed(2)).join(' ')).join(' '),
       fill: 'none',
       stroke: blocked.has(e.a) ? '#bd3344' : '#94a9be',
       'stroke-width': 1.6,
@@ -4970,7 +5106,10 @@ canvas.onpointercancel = canvas.onpointerup = (e) => {
           w: Math.max(b.x + b.w, point.x + W + 12) - left,
           h: Math.max(b.y + b.h, point.y + H + 12) - top,
         };
-        for (const edge of map.edges) if (edge.a === drag.id || edge.b === drag.id) delete edge.via;
+        for (const edge of map.edges) {
+          if (edge.a === drag.id || edge.b === drag.id) delete edge.via;
+          if (edge.via || edge.a === drag.id || edge.b === drag.id) wireCache.delete(edge);
+        }
         map.bands = map.bands.filter(
           (b) =>
             b.key !== point.key ||
